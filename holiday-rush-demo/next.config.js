@@ -1,46 +1,22 @@
-const { withSentryConfig } = require("@sentry/nextjs");
+// STEP 1: Basic Error Tracking - Uncomment after reading section 1
+// const { withSentryConfig } = require('@sentry/nextjs');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    instrumentationHook: true,
-  },
+  // Basic Next.js config
   images: {
-    domains: ['images.unsplash.com'],
-    formats: ['image/webp', 'image/avif'],
-  },
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          {
-            key: 'X-Frame-Options',
-            value: 'DENY',
-          },
-          {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff',
-          },
-          {
-            key: 'Referrer-Policy',
-            value: 'strict-origin-when-cross-origin',
-          },
-        ],
-      },
-    ];
+    domains: ['placeholder.com'],
   },
 };
 
-module.exports = withSentryConfig(nextConfig, {
-  silent: true,
-  org: "sentry-org",
-  project: "holiday-rush-demo",
-}, {
-  widenClientFileUpload: true,
-  transpileClientSDK: true,
-  tunnelRoute: "/monitoring",
-  hideSourceMaps: true,
-  disableLogger: true,
-  automaticVercelMonitors: true,
-});
+// STEP 1: Uncomment these lines after reading section 1
+// module.exports = withSentryConfig(nextConfig, {
+//   org: process.env.SENTRY_ORG,
+//   project: process.env.SENTRY_PROJECT,
+//   authToken: process.env.SENTRY_AUTH_TOKEN,
+//   silent: true,
+//   widenClientFileUpload: true,
+// });
+
+// STEP 1: Comment out this line after uncommenting above
+module.exports = nextConfig;
