@@ -5,7 +5,7 @@
 const nextConfig = {
   // Basic Next.js config
   images: {
-    domains: ['placeholder.com'],
+    domains: ['placeholder.com', 'images.unsplash.com'],
   },
 };
 
