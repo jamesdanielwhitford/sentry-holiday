@@ -19,11 +19,15 @@ Sentry.init({
     }
   },
 
-  // STEP 2: Performance Monitoring - Will be enabled next
-  // tracesSampleRate: 1.0,
-  // integrations: [
-  //   Sentry.browserTracingIntegration(),
-  // ],
+  // STEP 2: Performance Monitoring - Enabled for traffic spike monitoring
+  tracesSampleRate: 1.0, // 100% sampling for demo purposes
+  integrations: [
+    Sentry.browserTracingIntegration({
+      // Track Web Vitals for ecommerce performance
+      enableLongTask: true,
+      enableInp: true,
+    }),
+  ],
 
   // STEP 4: Session Replay - Will be enabled for UX tracking
   // replaysSessionSampleRate: 1.0, // 100% for demo
