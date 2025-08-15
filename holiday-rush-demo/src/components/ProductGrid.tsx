@@ -15,6 +15,93 @@ export default function ProductGrid({ products }: ProductGridProps) {
   const [sortBy, setSortBy] = useState('featured')
   const [searchQuery, setSearchQuery] = useState('')
 
+  // Memory leak simulation: Accumulate search data that never gets cleaned up
+  const [searchHistory, setSearchHistory] = useState<Array<{
+    query: string, 
+    timestamp: Date, 
+    results: number,
+    // Intentionally store large data that accumulates
+    heavyData: string[]
+  }>>([])
+
+  // Track performance degradation from memory leaks
+  const [performanceMetrics, setPerformanceMetrics] = useState<Array<{
+    operation: string,
+    duration: number,
+    memoryUsage: number
+  }>>([])
+
+  const simulateMemoryLeak = (searchTerm: string, resultCount: number) => {
+    // Create intentionally large arrays that accumulate in memory
+    const heavyData = []
+    for (let i = 0; i < 1000; i++) {
+      heavyData.push(`search_data_${searchTerm}_${i}_${Math.random().toString(36).substring(2, 15)}`)
+    }
+
+    // Never clean up this accumulated data (memory leak)
+    setSearchHistory(prev => [...prev, {
+      query: searchTerm,
+      timestamp: new Date(),
+      results: resultCount,
+      heavyData: heavyData
+    }])
+
+    // Simulate performance degradation
+    const memoryUsage = searchHistory.length * 1000 + heavyData.length
+    
+    if (memoryUsage > 50000) { // After significant memory accumulation
+      // Track performance degradation in Sentry
+      Sentry.addBreadcrumb({
+        category: 'performance',
+        message: 'Memory leak detected during product search',
+        level: 'warning',
+        data: {
+          memory_usage: memoryUsage,
+          search_history_count: searchHistory.length,
+          current_search: searchTerm,
+          performance_impact: 'high'
+        }
+      })
+
+      // Capture memory leak as an error
+      Sentry.captureException(new Error('Memory leak causing performance degradation in product search'), {
+        tags: {
+          'memory.leak_type': 'search_history_accumulation',
+          'performance.impact': 'high',
+          'component': 'product_grid'
+        },
+        extra: {
+          memory_usage_bytes: memoryUsage,
+          search_history_entries: searchHistory.length,
+          current_search_term: searchTerm,
+          leak_source: 'uncleared_search_data'
+        }
+      })
+    }
+
+    // Track performance metrics that degrade over time
+    const searchDuration = Math.max(100, memoryUsage / 100) // Slower as memory increases
+    setPerformanceMetrics(prev => [...prev, {
+      operation: 'search',
+      duration: searchDuration,
+      memoryUsage: memoryUsage
+    }])
+
+    // Send performance data to Sentry
+    if (searchDuration > 1000) {
+      Sentry.addBreadcrumb({
+        category: 'performance',
+        message: 'Search performance severely degraded',
+        level: 'error',
+        data: {
+          search_duration: searchDuration,
+          memory_usage: memoryUsage,
+          search_term: searchTerm
+        }
+      })
+    }
+  }
+
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = products
 
@@ -23,13 +110,34 @@ export default function ProductGrid({ products }: ProductGridProps) {
       filtered = filtered.filter(product => product.category === selectedCategory)
     }
 
-    // Filter by search query
+    // Filter by search query with memory leak simulation
     if (searchQuery) {
+      const startTime = performance.now()
+      
       filtered = filtered.filter(product =>
         product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
         product.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
       )
+      
+      const endTime = performance.now()
+      const searchDuration = endTime - startTime
+      
+      // Simulate memory leak on every search
+      simulateMemoryLeak(searchQuery, filtered.length)
+      
+      // Track search performance with Sentry
+      Sentry.addBreadcrumb({
+        category: 'search',
+        message: `Product search completed`,
+        level: 'info',
+        data: {
+          search_term: searchQuery,
+          results_count: filtered.length,
+          search_duration: searchDuration,
+          total_searches: searchHistory.length + 1
+        }
+      })
     }
 
     // Sort products
