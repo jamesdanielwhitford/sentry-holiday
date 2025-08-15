@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { CartManager } from './ShoppingCart'
 import CouponCode from './CouponCode'
 import { CartItem, CouponCode as CouponType, calculateDiscount } from '@/lib/data'
+import * as Sentry from '@sentry/nextjs'
 
 interface ShippingInfo {
   firstName: string
@@ -71,7 +72,19 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
   })
 
   useEffect(() => {
-    setCart(CartManager.getCart())
+    const cartItems = CartManager.getCart()
+    setCart(cartItems)
+    
+    // Add breadcrumb for checkout flow initiation
+    Sentry.addBreadcrumb({
+      category: 'checkout',
+      message: 'Checkout flow initiated',
+      level: 'info',
+      data: {
+        item_count: cartItems.length,
+        cart_total: cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+      }
+    })
   }, [])
 
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
@@ -136,12 +149,50 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
 
   const handleNextStep = () => {
     if (validateStep(currentStep)) {
-      setCurrentStep(currentStep + 1)
+      const nextStep = currentStep + 1
+      setCurrentStep(nextStep)
+      
+      // Add breadcrumb for step progression
+      Sentry.addBreadcrumb({
+        category: 'checkout',
+        message: `Progressed to step ${nextStep}`,
+        level: 'info',
+        data: {
+          from_step: currentStep,
+          to_step: nextStep,
+          step_name: nextStep === 2 ? 'payment' : nextStep === 3 ? 'review' : 'unknown'
+        }
+      })
+    } else {
+      // Add breadcrumb for validation failure
+      Sentry.addBreadcrumb({
+        category: 'checkout',
+        message: `Validation failed on step ${currentStep}`,
+        level: 'warning',
+        data: {
+          step: currentStep,
+          error_count: Object.keys(errors).length,
+          errors: Object.keys(errors)
+        }
+      })
     }
   }
 
   const handlePrevStep = () => {
-    setCurrentStep(currentStep - 1)
+    const prevStep = currentStep - 1
+    setCurrentStep(prevStep)
+    
+    // Add breadcrumb for step regression
+    Sentry.addBreadcrumb({
+      category: 'checkout',
+      message: `Went back to step ${prevStep}`,
+      level: 'info',
+      data: {
+        from_step: currentStep,
+        to_step: prevStep,
+        step_name: prevStep === 1 ? 'shipping' : prevStep === 2 ? 'payment' : 'unknown'
+      }
+    })
   }
 
   const handleSubmitOrder = async () => {
@@ -149,11 +200,37 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
 
     setIsLoading(true)
     
+    // Add breadcrumb for order submission
+    Sentry.addBreadcrumb({
+      category: 'checkout',
+      message: 'Order submission started',
+      level: 'info',
+      data: {
+        order_total: total,
+        item_count: cart.length,
+        has_coupon: !!appliedCoupon,
+        payment_method: 'credit_card'
+      }
+    })
+    
     try {
       // Simulate order processing
       await new Promise(resolve => setTimeout(resolve, 2000))
       
       const orderId = `HRD-${Date.now()}`
+      
+      // Add successful order breadcrumb
+      Sentry.addBreadcrumb({
+        category: 'checkout',
+        message: 'Order completed successfully',
+        level: 'info',
+        data: {
+          order_id: orderId,
+          order_total: total,
+          processing_time: '2000ms'
+        }
+      })
+      
       CartManager.clearCart()
       
       if (onOrderComplete) {
@@ -161,6 +238,25 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
       }
     } catch (error) {
       console.error('Order failed:', error)
+      
+      // Capture order failure with breadcrumb
+      Sentry.addBreadcrumb({
+        category: 'checkout',
+        message: 'Order submission failed',
+        level: 'error',
+        data: {
+          error_message: error instanceof Error ? error.message : 'Unknown error',
+          order_total: total,
+          item_count: cart.length
+        }
+      })
+      
+      Sentry.captureException(error, {
+        tags: {
+          'checkout.step': 'order_submission',
+          'cart.item_count': cart.length
+        }
+      })
     } finally {
       setIsLoading(false)
     }
@@ -169,11 +265,38 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
   const handleCouponApplied = (coupon: CouponType, discountAmount: number) => {
     setAppliedCoupon(coupon)
     setDiscount(discountAmount)
+    
+    // Add breadcrumb for successful coupon application
+    Sentry.addBreadcrumb({
+      category: 'checkout',
+      message: 'Coupon applied successfully',
+      level: 'info',
+      data: {
+        coupon_code: coupon.code,
+        discount_amount: discountAmount,
+        discount_type: coupon.type,
+        order_subtotal: subtotal
+      }
+    })
   }
 
   const handleCouponRemoved = () => {
+    const removedCoupon = appliedCoupon
     setAppliedCoupon(null)
     setDiscount(0)
+    
+    // Add breadcrumb for coupon removal
+    if (removedCoupon) {
+      Sentry.addBreadcrumb({
+        category: 'checkout',
+        message: 'Coupon removed',
+        level: 'info',
+        data: {
+          removed_coupon: removedCoupon.code,
+          previous_discount: discount
+        }
+      })
+    }
   }
 
   if (cart.length === 0) {

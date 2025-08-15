@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { getFeaturedProducts } from '@/lib/data'
 import { CartManager } from '@/components/ShoppingCart'
+import * as Sentry from '@sentry/nextjs'
 
 export default function HomePage() {
   const featuredProducts = getFeaturedProducts()
@@ -13,6 +14,20 @@ export default function HomePage() {
     const product = featuredProducts.find(p => p.id === productId)
     if (product) {
       CartManager.addItem(product, 1)
+      
+      // Add breadcrumb for cart interaction
+      Sentry.addBreadcrumb({
+        category: 'cart',
+        message: 'Product added to cart',
+        level: 'info',
+        data: {
+          product_id: product.id,
+          product_name: product.name,
+          product_price: product.price,
+          quantity: 1,
+          page: 'homepage'
+        }
+      })
     }
   }
 
