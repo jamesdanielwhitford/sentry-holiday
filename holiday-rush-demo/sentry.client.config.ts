@@ -21,24 +21,26 @@ Sentry.init({
 
   // STEP 2: Performance Monitoring - Enabled for traffic spike monitoring
   tracesSampleRate: 1.0, // 100% sampling for demo purposes
+  // STEP 4: Session Replay - Enabled for UX tracking during holiday rush
+  replaysSessionSampleRate: 1.0, // 100% for demo purposes
+  replaysOnErrorSampleRate: 1.0, // Always capture replays on errors
+  
   integrations: [
     Sentry.browserTracingIntegration({
       // Track Web Vitals for ecommerce performance
       enableLongTask: true,
       enableInp: true,
     }),
+    Sentry.replayIntegration({
+      // Show content for demo (don't do this in production with sensitive data)
+      maskAllText: false,
+      blockAllMedia: false,
+      // Capture rage clicks and dead clicks automatically
+      maskAllInputs: false, // Show form interactions for checkout debugging
+      // Sample rate for network requests
+      networkDetailAllowUrls: [window.location.origin],
+    }),
   ],
-
-  // STEP 4: Session Replay - Will be enabled for UX tracking
-  // replaysSessionSampleRate: 1.0, // 100% for demo
-  // replaysOnErrorSampleRate: 1.0,
-  // integrations: [
-  //   Sentry.browserTracingIntegration(),
-  //   Sentry.replayIntegration({
-  //     maskAllText: false, // Show text for demo
-  //     blockAllMedia: false, // Show images for demo
-  //   }),
-  // ],
 
   // STEP 5: User Feedback - Will be enabled for customer feedback
   // integrations: [
