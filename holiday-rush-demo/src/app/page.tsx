@@ -170,7 +170,64 @@ export default function HomePage() {
             <p className="text-lg text-gray-600 mb-8">
               Be the first to know about new arrivals, exclusive discounts, and special holiday promotions.
             </p>
-            <form className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
+            <form 
+              className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto"
+              onSubmit={(e) => {
+                e.preventDefault()
+                
+                // Intentionally broken newsletter signup (90% failure rate)
+                const shouldFail = Math.random() < 0.9
+                
+                if (shouldFail) {
+                  // Add breadcrumb for failed newsletter signup
+                  Sentry.addBreadcrumb({
+                    category: 'newsletter',
+                    message: 'Newsletter signup failed - service overloaded',
+                    level: 'error',
+                    data: {
+                      form_type: 'newsletter_signup',
+                      failure_reason: 'email_service_down',
+                      page: 'homepage'
+                    }
+                  })
+                  
+                  // Capture the newsletter service failure
+                  Sentry.captureException(new Error('Newsletter service unavailable during holiday traffic surge'), {
+                    tags: {
+                      'newsletter.operation': 'signup',
+                      'error.type': 'service_unavailable',
+                      'page': 'homepage'
+                    }
+                  })
+                  
+                  // Show error state (triggers rage clicks)
+                  const submitBtn = e.currentTarget.querySelector('button[type="submit"]') as HTMLButtonElement
+                  if (submitBtn) {
+                    const originalText = submitBtn.textContent
+                    submitBtn.textContent = 'Error - Try Again'
+                    submitBtn.style.backgroundColor = '#ef4444'
+                    
+                    setTimeout(() => {
+                      submitBtn.textContent = originalText
+                      submitBtn.style.backgroundColor = ''
+                    }, 3000)
+                  }
+                } else {
+                  // Occasionally works
+                  alert('Newsletter signup successful! (This is just a demo)')
+                  
+                  Sentry.addBreadcrumb({
+                    category: 'newsletter',
+                    message: 'Newsletter signup successful',
+                    level: 'info',
+                    data: {
+                      form_type: 'newsletter_signup',
+                      page: 'homepage'
+                    }
+                  })
+                }
+              }}
+            >
               <input
                 type="email"
                 placeholder="Enter your email"

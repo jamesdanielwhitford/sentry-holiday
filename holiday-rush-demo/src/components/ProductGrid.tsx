@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import Image from 'next/image'
 import { Product, categories } from '@/lib/data'
 import { CartManager } from './ShoppingCart'
+import * as Sentry from '@sentry/nextjs'
 
 interface ProductGridProps {
   products: Product[]
@@ -53,7 +54,69 @@ export default function ProductGrid({ products }: ProductGridProps) {
   }, [products, selectedCategory, sortBy, searchQuery])
 
   const handleAddToCart = (product: Product) => {
+    // Simulate holiday rush cart failures (10% chance)
+    const isHolidayRushFailure = Math.random() < 0.1
+    
+    if (isHolidayRushFailure) {
+      // Breadcrumb for the failure
+      Sentry.addBreadcrumb({
+        category: 'cart',
+        message: 'Add to cart failed - holiday rush overload',
+        level: 'error',
+        data: {
+          product_id: product.id,
+          product_name: product.name,
+          failure_reason: 'server_overload',
+          traffic_spike: true
+        }
+      })
+      
+      // Capture the error
+      Sentry.captureException(new Error('Cart service temporarily unavailable during holiday rush'), {
+        tags: {
+          'cart.operation': 'add_item',
+          'product.id': product.id,
+          'error.type': 'holiday_rush_overload'
+        },
+        extra: {
+          product_name: product.name,
+          product_price: product.price,
+          current_stock: product.stock
+        }
+      })
+      
+      // Show error feedback to trigger rage clicks
+      const button = document.activeElement as HTMLButtonElement
+      if (button) {
+        const originalText = button.textContent
+        button.textContent = 'Failed - Try Again'
+        button.style.backgroundColor = '#ef4444'
+        button.style.borderColor = '#dc2626'
+        
+        setTimeout(() => {
+          button.textContent = originalText
+          button.style.backgroundColor = ''
+          button.style.borderColor = ''
+        }, 3000)
+      }
+      return
+    }
+    
+    // Normal successful flow
     CartManager.addItem(product, 1)
+    
+    // Breadcrumb for successful add
+    Sentry.addBreadcrumb({
+      category: 'cart',
+      message: 'Product added to cart successfully',
+      level: 'info',
+      data: {
+        product_id: product.id,
+        product_name: product.name,
+        product_price: product.price,
+        page: 'product_grid'
+      }
+    })
     
     // Show success feedback
     const button = document.activeElement as HTMLButtonElement
@@ -187,9 +250,60 @@ export default function ProductGrid({ products }: ProductGridProps) {
                   )}
                 </div>
 
-                {/* Quick View Overlay */}
+                {/* Quick View Overlay - Intentionally broken for rage click demo */}
                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                  <button className="bg-white text-gray-900 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors">
+                  <button 
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      
+                      // This button is intentionally broken to demonstrate rage clicks
+                      // 80% chance it doesn't work
+                      const shouldFail = Math.random() < 0.8
+                      
+                      if (shouldFail) {
+                        // Add breadcrumb for broken button click
+                        Sentry.addBreadcrumb({
+                          category: 'ui',
+                          message: 'Quick View button clicked but failed',
+                          level: 'warning',
+                          data: {
+                            product_id: product.id,
+                            button_type: 'quick_view',
+                            failure_reason: 'modal_service_down'
+                          }
+                        })
+                        
+                        // Button appears to be loading but nothing happens
+                        const btn = e.currentTarget as HTMLButtonElement
+                        const originalText = btn.textContent
+                        btn.textContent = 'Loading...'
+                        btn.style.opacity = '0.7'
+                        
+                        setTimeout(() => {
+                          btn.textContent = originalText
+                          btn.style.opacity = '1'
+                          
+                          // Capture the rage click scenario after failed attempts
+                          Sentry.captureException(new Error('Quick View modal failed to load during holiday traffic'), {
+                            tags: {
+                              'ui.component': 'quick_view_button',
+                              'product.id': product.id,
+                              'error.type': 'modal_service_unavailable'
+                            },
+                            extra: {
+                              product_name: product.name,
+                              user_frustration_level: 'high'
+                            }
+                          })
+                        }, 2000)
+                      } else {
+                        // Occasionally works to not make it obvious
+                        alert(`Quick View for ${product.name} - This would show product details modal`)
+                      }
+                    }}
+                    className="bg-white text-gray-900 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors"
+                  >
                     Quick View
                   </button>
                 </div>
