@@ -1,0 +1,138 @@
+config:
+  target: 'http://localhost:3000'
+  phases:
+    # Holiday Traffic Simulation Profile
+    - duration: 120  # 2 minutes - Normal morning traffic
+      arrivalRate: 5
+      name: "Morning Traffic"
+    
+    - duration: 300  # 5 minutes - Pre-holiday buildup
+      arrivalRate: 20
+      name: "Pre-Holiday Buildup"
+    
+    - duration: 600  # 10 minutes - Holiday Rush Peak (Black Friday/Cyber Monday)
+      arrivalRate: 100
+      name: "Holiday Rush Peak"
+      
+    - duration: 900  # 15 minutes - Sustained holiday traffic
+      arrivalRate: 80
+      name: "Sustained Holiday Shopping"
+    
+    - duration: 480  # 8 minutes - Evening traffic decline
+      arrivalRate: 40
+      name: "Evening Traffic Decline"
+    
+    - duration: 300  # 5 minutes - Late night traffic
+      arrivalRate: 10
+      name: "Late Night Traffic"
+
+  # Track custom metrics
+  statsD:
+    host: localhost
+    port: 8125
+    prefix: 'holiday-rush'
+
+  # Realistic HTTP settings
+  http:
+    timeout: 30
+    pool: 50
+    maxSockets: 50
+
+# Simulate realistic holiday shopping behavior
+scenarios:
+  # Browsing behavior (40% of traffic)
+  - name: "Product Browser"
+    weight: 40
+    flow:
+      - get:
+          url: "/"
+          capture:
+            - json: "$.featuredProducts[0].id"
+              as: "productId"
+      - think: 2
+      - get:
+          url: "/products"
+      - think: 3
+      - get:
+          url: "/api/products"
+          qs:
+            category: "{{ $randomString() }}"
+            limit: 12
+
+  # Add to cart behavior (30% of traffic) 
+  - name: "Add to Cart"
+    weight: 30
+    flow:
+      - get:
+          url: "/products"
+      - think: 2
+      - post:
+          url: "/api/cart"
+          json:
+            productId: "product-{{ $randomInt(1, 20) }}"
+            quantity: "{{ $randomInt(1, 3) }}"
+          capture:
+            - json: "$.success"
+              as: "cartSuccess"
+      - think: 1
+      - post:
+          url: "/api/cart"  # Try adding another item
+          json:
+            productId: "product-{{ $randomInt(1, 20) }}"
+            quantity: 1
+      - get:
+          url: "/cart"
+
+  # Full checkout flow (20% of traffic)
+  - name: "Complete Checkout"
+    weight: 20
+    flow:
+      - get:
+          url: "/products"
+      - think: 2
+      - post:  # Add item to cart
+          url: "/api/cart"
+          json:
+            productId: "product-{{ $randomInt(1, 20) }}"
+            quantity: 1
+      - think: 1
+      - get:
+          url: "/checkout"
+      - think: 5  # User fills out form
+      - post:  # Submit checkout
+          url: "/api/checkout"
+          json:
+            cart:
+              - id: "product-{{ $randomInt(1, 20) }}"
+                name: "Holiday Item"
+                price: 29.99
+                quantity: 1
+            shippingInfo:
+              firstName: "Test"
+              lastName: "User"
+              email: "test@example.com"
+              address: "123 Holiday St"
+              city: "Christmas"
+              state: "CA"
+              zipCode: "12345"
+              country: "US"
+            paymentInfo:
+              cardNumber: "4111111111111111"
+              expiryMonth: "12"
+              expiryYear: "2025"
+              cvv: "123"
+              nameOnCard: "Test User"
+              sameAsShipping: true
+
+  # Heavy search behavior (10% of traffic) - triggers memory leaks
+  - name: "Heavy Searcher"
+    weight: 10
+    flow:
+      - loop:
+          - get:
+              url: "/api/products"
+              qs:
+                search: "{{ $pick(['sweater', 'ornament', 'candle', 'gift', 'holiday', 'winter', 'christmas']) }}"
+                limit: 20
+          - think: 0.5
+        count: 8  # 8 searches per user to trigger memory accumulation

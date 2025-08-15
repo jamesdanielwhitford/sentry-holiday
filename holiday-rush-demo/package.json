@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "load-test": "k6 run load-testing/k6-holiday-traffic.js",
+    "load-test:artillery": "artillery run load-testing/artillery-config.yml"
   },
   "dependencies": {
     "@sentry/nextjs": "^10.4.0",
