@@ -162,6 +162,59 @@ export default function ProductGrid({ products }: ProductGridProps) {
   }, [products, selectedCategory, sortBy, searchQuery])
 
   const handleAddToCart = (product: Product) => {
+    // Simulate inventory race conditions during holiday rush (15% chance)
+    const isInventoryRaceCondition = Math.random() < 0.15
+    
+    if (isInventoryRaceCondition) {
+      // Breadcrumb for inventory race condition
+      Sentry.addBreadcrumb({
+        category: 'inventory',
+        message: 'Inventory race condition detected - item sold out during add to cart',
+        level: 'warning',
+        data: {
+          product_id: product.id,
+          product_name: product.name,
+          displayed_stock: product.stock,
+          race_condition: true,
+          concurrent_users: Math.floor(Math.random() * 500) + 100 // Simulate 100-600 concurrent users
+        }
+      })
+      
+      // Capture the race condition error
+      Sentry.captureException(new Error('Inventory race condition: Product became unavailable during checkout'), {
+        tags: {
+          'inventory.operation': 'add_to_cart',
+          'product.id': product.id,
+          'error.type': 'inventory_race_condition'
+        },
+        extra: {
+          product_name: product.name,
+          displayed_stock: product.stock,
+          actual_stock: 0, // Simulate it went to zero
+          concurrent_shoppers: Math.floor(Math.random() * 500) + 100,
+          holiday_traffic_spike: true
+        }
+      })
+      
+      // Show inventory error feedback
+      const button = document.activeElement as HTMLButtonElement
+      if (button) {
+        const originalText = button.textContent
+        button.textContent = 'Sold Out!'
+        button.style.backgroundColor = '#ef4444'
+        button.style.borderColor = '#dc2626'
+        button.disabled = true
+        
+        setTimeout(() => {
+          button.textContent = 'Add to Cart'
+          button.style.backgroundColor = ''
+          button.style.borderColor = ''
+          button.disabled = false
+        }, 4000)
+      }
+      return
+    }
+
     // Simulate holiday rush cart failures (10% chance)
     const isHolidayRushFailure = Math.random() < 0.1
     

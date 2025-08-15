@@ -187,6 +187,55 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Simulate inventory race conditions during checkout (20% chance during holiday rush)
+    const hasInventoryRaceCondition = Math.random() < 0.2
+    
+    if (hasInventoryRaceCondition) {
+      // Pick a random item from the cart that "went out of stock"
+      const randomItem = body.cart[Math.floor(Math.random() * body.cart.length)]
+      
+      Sentry.addBreadcrumb({
+        category: 'inventory',
+        message: 'Inventory race condition during checkout',
+        level: 'error',
+        data: {
+          affected_product: randomItem.name,
+          product_id: randomItem.id,
+          requested_quantity: randomItem.quantity,
+          concurrent_checkouts: Math.floor(Math.random() * 50) + 10
+        }
+      })
+      
+      Sentry.captureException(new Error('Checkout failed: Item became unavailable due to concurrent purchases'), {
+        tags: {
+          'inventory.race_condition': true,
+          'checkout.step': 'inventory_check',
+          'product.id': randomItem.id
+        },
+        extra: {
+          affected_item: randomItem.name,
+          cart_items: body.cart.length,
+          order_total: total,
+          concurrent_users: Math.floor(Math.random() * 50) + 10
+        }
+      })
+      
+      span.setStatus({ code: 2, message: 'Inventory unavailable' })
+      
+      return NextResponse.json(
+        { 
+          error: `Sorry! "${randomItem.name}" just went out of stock due to high holiday demand. Please remove it from your cart and try again.`,
+          code: 'INVENTORY_RACE_CONDITION',
+          affected_item: {
+            id: randomItem.id,
+            name: randomItem.name,
+            requested_quantity: randomItem.quantity
+          }
+        },
+        { status: 409 } // Conflict status for race condition
+      )
+    }
+
     // Generate order ID
     const orderId = `HRD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
