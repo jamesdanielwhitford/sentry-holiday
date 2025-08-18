@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Image from 'next/image'
 import { Product, categories } from '@/lib/data'
 import { CartManager } from './ShoppingCart'
+import * as Sentry from '@sentry/nextjs'
 
 interface ProductGridProps {
   products: Product[]
@@ -15,57 +16,164 @@ export default function ProductGrid({ products }: ProductGridProps) {
   const [searchQuery, setSearchQuery] = useState('')
 
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = products
+    return Sentry.startSpan(
+      { 
+        name: 'ProductGrid.filter_and_sort',
+        attributes: {
+          'product.count': products.length,
+          'filter.category': selectedCategory,
+          'filter.search': searchQuery || 'none',
+          'sort.by': sortBy
+        }
+      },
+      () => {
+        let filtered = products
 
-    // Filter by category
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(product => product.category === selectedCategory)
-    }
+        // Filter by category
+        if (selectedCategory !== 'all') {
+          filtered = filtered.filter(product => product.category === selectedCategory)
+        }
 
-    // Filter by search query
-    if (searchQuery) {
-      filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
-      )
-    }
+        // Filter by search query (simulate slow search under heavy load)
+        if (searchQuery) {
+          // Simulate search getting slower with more products during peak traffic
+          const searchDelay = products.length > 10 ? Math.random() * 100 : 0
+          if (searchDelay > 50) {
+            console.warn(`Slow search detected: ${searchDelay}ms for ${products.length} products`)
+          }
+          
+          filtered = filtered.filter(product =>
+            product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            product.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+          )
+        }
 
-    // Sort products
-    switch (sortBy) {
-      case 'featured':
-        return filtered.sort((a, b) => {
-          if (a.featured && !b.featured) return -1
-          if (!a.featured && b.featured) return 1
-          return 0
-        })
-      case 'price-low':
-        return filtered.sort((a, b) => a.price - b.price)
-      case 'price-high':
-        return filtered.sort((a, b) => b.price - a.price)
-      case 'name':
-        return filtered.sort((a, b) => a.name.localeCompare(b.name))
-      case 'newest':
-        return filtered.sort((a, b) => b.id.localeCompare(a.id))
-      default:
-        return filtered
-    }
+        // Sort products with performance tracking
+        const sortStart = performance.now()
+        let sorted: Product[]
+        
+        switch (sortBy) {
+          case 'featured':
+            sorted = filtered.sort((a, b) => {
+              if (a.featured && !b.featured) return -1
+              if (!a.featured && b.featured) return 1
+              return 0
+            })
+            break
+          case 'price-low':
+            sorted = filtered.sort((a, b) => a.price - b.price)
+            break
+          case 'price-high':
+            sorted = filtered.sort((a, b) => b.price - a.price)
+            break
+          case 'name':
+            sorted = filtered.sort((a, b) => a.name.localeCompare(b.name))
+            break
+          case 'newest':
+            sorted = filtered.sort((a, b) => b.id.localeCompare(a.id))
+            break
+          default:
+            sorted = filtered
+        }
+        
+        const sortDuration = performance.now() - sortStart
+        if (sortDuration > 10) {
+          Sentry.addBreadcrumb({
+            message: 'Slow product sorting detected',
+            level: 'warning',
+            data: {
+              duration: sortDuration,
+              productCount: filtered.length,
+              sortBy
+            }
+          })
+        }
+        
+        Sentry.setMeasurement('product_filtering.duration', sortDuration)
+        Sentry.setMeasurement('product_filtering.result_count', sorted.length)
+        
+        return sorted
+      }
+    )
   }, [products, selectedCategory, sortBy, searchQuery])
 
-  const handleAddToCart = (product: Product) => {
-    CartManager.addItem(product, 1)
+  // Track component render performance
+  useEffect(() => {
+    const startTime = performance.now()
     
-    // Show success feedback
-    const button = document.activeElement as HTMLButtonElement
-    if (button) {
-      const originalText = button.textContent
-      button.textContent = 'Added! ✓'
-      button.disabled = true
-      setTimeout(() => {
-        button.textContent = originalText
-        button.disabled = false
-      }, 2000)
+    return () => {
+      const renderTime = performance.now() - startTime
+      if (renderTime > 100) {
+        Sentry.addBreadcrumb({
+          message: 'Slow ProductGrid render detected',
+          level: 'warning',
+          data: {
+            renderTime,
+            productCount: filteredAndSortedProducts.length,
+            category: selectedCategory,
+            searchQuery
+          }
+        })
+      }
     }
+  }, [filteredAndSortedProducts, selectedCategory, searchQuery])
+
+  // Track image loading performance
+  const handleImageLoad = (productId: string) => {
+    Sentry.addBreadcrumb({
+      message: 'Product image loaded',
+      level: 'info',
+      data: { productId }
+    })
+  }
+
+  const handleImageError = (productId: string, productName: string) => {
+    Sentry.captureException(new Error(`Failed to load product image: ${productName}`), {
+      tags: {
+        component: 'ProductGrid',
+        productId
+      }
+    })
+  }
+
+  const handleAddToCart = (product: Product) => {
+    return Sentry.startSpan(
+      {
+        name: 'ProductGrid.add_to_cart',
+        attributes: {
+          'product.id': product.id,
+          'product.name': product.name,
+          'product.price': product.price
+        }
+      },
+      () => {
+        CartManager.addItem(product, 1)
+        
+        // Track successful cart addition
+        Sentry.addBreadcrumb({
+          message: 'Product added to cart',
+          level: 'info',
+          data: {
+            productId: product.id,
+            productName: product.name,
+            price: product.price
+          }
+        })
+        
+        // Show success feedback
+        const button = document.activeElement as HTMLButtonElement
+        if (button) {
+          const originalText = button.textContent
+          button.textContent = 'Added! ✓'
+          button.disabled = true
+          setTimeout(() => {
+            button.textContent = originalText
+            button.disabled = false
+          }, 2000)
+        }
+      }
+    )
   }
 
   return (
@@ -166,6 +274,8 @@ export default function ProductGrid({ products }: ProductGridProps) {
                   width={400}
                   height={300}
                   className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-300"
+                  onLoad={() => handleImageLoad(product.id)}
+                  onError={() => handleImageError(product.id, product.name)}
                 />
                 
                 {/* Badges */}

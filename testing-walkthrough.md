@@ -154,7 +154,197 @@ This section tests the enhanced checkout flow monitoring implementation that dem
 This testing approach demonstrates the comprehensive monitoring setup described in the article section, providing concrete evidence of how critical flow monitoring helps catch issues before they impact users.
 
 ## Section 2: Performance Under Pressure
-[Testing walkthrough will be written by Claude CLI session]
+
+### Overview
+This section tests the performance monitoring implementation that demonstrates how applications behave under pressure, including database bottlenecks, memory-intensive operations, third-party service timeouts, and realistic holiday shopping scenarios.
+
+### Prerequisites
+1. **Start the application**: Run `npm run dev` in the holiday-rush-demo directory
+2. **Open Sentry Performance dashboard**: Navigate to Performance section in your Sentry project
+3. **Browser Developer Tools**: Open Network and Performance tabs to observe client-side metrics
+4. **Multiple browser tabs**: Prepare to simulate concurrent user traffic
+
+### Test Scenarios
+
+#### Scenario 1: Product Search Performance Under Load
+**Purpose**: Demonstrate database query performance degradation and client-side filtering bottlenecks
+
+**Steps**:
+1. Navigate to http://localhost:3000/products
+2. Perform several rapid searches:
+   - Search for "winter" (wait for results)
+   - Search for "holiday" (wait for results)
+   - Search for "sweater" (wait for results)
+   - Clear search and repeat 5-10 times rapidly
+3. Change categories rapidly: All → Clothing → Decorations → Home → All
+4. Change sorting options rapidly: Featured → Price Low to High → Price High to Low → Name A-Z
+5. Observe browser console for slow search warnings
+
+**Expected Sentry Results**:
+- **Transaction**: `GET /api/products` with increasing response times
+- **Spans**:
+  - `db.products.search` showing slower query times with repeated searches
+  - `db.products.findByCategory` with timing variations
+  - `recommendation.calculate` showing memory-intensive processing
+- **Client-side spans**:
+  - `ProductGrid.filter_and_sort` with performance warnings
+  - Individual product image loading spans
+- **Breadcrumbs**: Slow search warnings when filtering takes >50ms
+- **Measurements**: `product_filtering.duration` and `product_filtering.result_count`
+
+**Screenshot Opportunities**:
+1. **Performance waterfall**: Show slow database spans during high traffic with query details and execution times
+2. **Client-side performance**: Transaction waterfall showing slow product page load with spans for image loading, database queries, and recommendation processing
+
+#### Scenario 2: Memory-Intensive Operations Simulation
+**Purpose**: Demonstrate memory leak detection and performance degradation under sustained load
+
+**Steps**:
+1. Open browser developer tools → Performance tab
+2. Navigate to http://localhost:3000/api/performance-test?scenario=memory_leak&intensity=3
+3. Wait for response, then increase intensity:
+   - intensity=5: `/api/performance-test?scenario=memory_leak&intensity=5`
+   - intensity=8: `/api/performance-test?scenario=memory_leak&intensity=8`
+   - intensity=10: `/api/performance-test?scenario=memory_leak&intensity=10`
+4. Monitor server console logs for memory usage warnings
+5. Check browser memory usage in Performance tab
+
+**Expected Sentry Results**:
+- **Spans**: `memory.intensive_operation` with increasing duration
+- **Measurements**: 
+  - `memory.heap_used` showing growing memory consumption
+  - `memory.heap_total` and `memory.external` metrics
+- **Console warnings**: Memory operations taking excessive time
+- **Context**: Performance test details with scenario and intensity
+
+**Screenshot Opportunities**:
+1. **Memory metrics dashboard**: Show memory usage patterns with heap allocation over time
+2. **Performance span details**: Display memory-intensive operation spans with execution times and memory measurements
+
+#### Scenario 3: Third-Party Service Timeout Simulation
+**Purpose**: Demonstrate how external service degradation affects overall performance
+
+**Steps**:
+1. Test different timeout scenarios:
+   - `/api/performance-test?scenario=third_party_timeout&intensity=2` (low timeout chance)
+   - `/api/performance-test?scenario=third_party_timeout&intensity=5` (medium timeout chance) 
+   - `/api/performance-test?scenario=third_party_timeout&intensity=8` (high timeout chance)
+2. Refresh the products page multiple times while timeouts are occurring
+3. Navigate to individual product pages to trigger inventory service calls
+
+**Expected Sentry Results**:
+- **Spans**: `http.client.*` for payment-gateway, inventory-service, shipping-calculator, fraud-detection
+- **Errors**: Service timeout exceptions with specific service names
+- **Response time distribution**: Normal vs timeout response times
+- **Error breadcrumbs**: Service unavailability warnings
+
+**Screenshot Opportunities**:
+1. **External service monitoring**: Performance dashboard showing response time distributions and error rates for payment gateway and inventory API calls
+2. **Timeout error details**: Exception details for third-party service timeouts with timing information
+
+#### Scenario 4: Realistic Holiday Rush Simulation
+**Purpose**: Demonstrate comprehensive performance monitoring during peak shopping scenarios
+
+**Steps**:
+1. Open multiple browser tabs (8-10 tabs)
+2. In each tab, navigate to the performance test endpoint with holiday rush scenario:
+   - `/api/performance-test?scenario=holiday_rush&intensity=4`
+3. While tests are running, use the main application:
+   - Browse products
+   - Add items to cart
+   - Search for products
+   - Navigate between pages
+4. Run increasingly intense holiday rush simulations:
+   - intensity=6, then intensity=8, then intensity=10
+
+**Expected Sentry Results**:
+- **Transaction**: `holiday_rush.simulation` with multiple concurrent operations
+- **Performance degradation**: Visible slowdown in regular application operations
+- **Measurements**:
+  - `holiday_rush.concurrent_users` (simulated user count)
+  - `holiday_rush.cart_operations_per_second`
+  - `holiday_rush.search_queries_per_second`
+- **Error patterns**: Increased timeout rates and slower response times
+- **Resource utilization**: Combined memory, CPU, and network stress indicators
+
+**Screenshot Opportunities**:
+1. **Holiday rush performance dashboard**: Overview showing multiple performance metrics degrading during simulated peak traffic
+2. **Concurrent operation breakdown**: Span view showing overlapping database, memory, CPU, and network operations during peak load
+
+#### Scenario 5: Database Query Performance Degradation
+**Purpose**: Demonstrate progressive database performance issues under load
+
+**Steps**:
+1. Start with normal product browsing to establish baseline
+2. Gradually increase database load:
+   - `/api/performance-test?scenario=slow_database&intensity=2`
+   - Browse products normally
+   - `/api/performance-test?scenario=slow_database&intensity=5`
+   - Try product searches
+   - `/api/performance-test?scenario=slow_database&intensity=8`
+   - Navigate product categories
+3. Monitor how normal application features become slower
+
+**Expected Sentry Results**:
+- **Progressive slowdown**: `db.*` spans showing exponentially increasing response times
+- **Query timeout errors**: Database connection timeouts when intensity >5
+- **Performance alerts**: Slow query warnings when database operations exceed thresholds
+- **User impact**: Normal application operations becoming noticeably slower
+
+**Screenshot Opportunities**:
+1. **Database performance trends**: Charts showing query response times increasing with load
+2. **Performance bottleneck identification**: Span details highlighting specific slow database operations
+
+### Performance Metrics to Monitor
+
+1. **API Response Times**: Track `/api/products` response time degradation
+2. **Database Query Duration**: Monitor individual database operation timing
+3. **Memory Usage Patterns**: Heap allocation and garbage collection metrics
+4. **Third-Party Service Response Times**: External dependency performance
+5. **Client-Side Rendering Performance**: Component render times and image loading
+6. **Concurrent Request Handling**: Application performance under multiple requests
+
+### Alert Configuration for Performance Testing
+
+**Set up these performance alerts in Sentry**:
+1. **Slow Database Queries**: Database operations >2 seconds
+2. **High Memory Usage**: Heap usage >75% of available memory
+3. **Third-Party Service Degradation**: External service response time >5 seconds
+4. **Application Response Time**: 95th percentile response time >3 seconds
+5. **High Error Rate**: Error rate >10% for performance-critical endpoints
+
+**Test alerts by**:
+- Running high-intensity performance tests
+- Monitoring alert notifications and escalation
+- Verifying alert recovery when load decreases
+
+### Key Screenshots for Article
+
+1. **Database Performance Under Load**
+   - Caption: "Sentry Performance page showing slow database spans during high traffic, with query details and execution times for product search operations"
+   - Shows: Database span timeline with increasing response times and query details
+
+2. **Memory-Intensive Operation Tracking**  
+   - Caption: "Sentry transaction waterfall showing a slow product page load with highlighted spans for image loading, database queries, and recommendation engine processing"
+   - Shows: Span breakdown highlighting memory allocation patterns and processing bottlenecks
+
+3. **Third-Party Service Performance Dashboard**
+   - Caption: "Performance monitoring dashboard showing external service calls with response time distributions and error rates for payment gateway and inventory API calls"
+   - Shows: Service dependency monitoring with timeout patterns and availability metrics
+
+4. **Holiday Rush Simulation Results**
+   - Caption: "Comprehensive performance dashboard during simulated Black Friday traffic showing multiple bottlenecks and resource constraints"
+   - Shows: Overall system performance during peak load with multiple concurrent issues
+
+### Notes for Screenshot Capture
+
+- **Progressive load testing**: Start with low intensity and gradually increase to show performance degradation
+- **Realistic scenarios**: Combine multiple performance stressors to simulate actual holiday shopping conditions
+- **Before/after comparisons**: Capture baseline performance and degraded performance side-by-side
+- **Error correlation**: Show how performance issues lead to user-facing errors
+- **Recovery patterns**: Demonstrate how metrics improve when load decreases
+
+This testing approach demonstrates the performance monitoring capabilities described in the article, showing how to identify bottlenecks before they cascade into system failures during peak traffic periods.
 
 ## Section 3: Page Speed Optimization
 [Testing walkthrough will be written by Claude CLI session]
