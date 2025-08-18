@@ -34,6 +34,7 @@ export default function Header() {
             <a href="/" className="text-gray-700 hover:text-primary-600 transition-colors">Home</a>
             <a href="/products" className="text-gray-700 hover:text-primary-600 transition-colors">Products</a>
             <a href="/cart" className="text-gray-700 hover:text-primary-600 transition-colors">Cart</a>
+            <a href="/smart-alerting" className="text-gray-700 hover:text-primary-600 transition-colors">Smart Alerting</a>
           </div>
           <div className="flex items-center space-x-4">
             <a 

@@ -575,7 +575,255 @@ This section tests the Web Vitals monitoring implementation that demonstrates Co
 This testing approach demonstrates the comprehensive page speed monitoring described in the article, showing how Web Vitals tracking helps identify and fix performance bottlenecks that directly impact holiday ecommerce conversion rates.
 
 ## Section 4: Smart Alerting
-[Testing walkthrough will be written by Claude CLI session]
+
+### Overview
+This section tests the smart alerting implementation that demonstrates intelligent error grouping, dynamic thresholds, impact-based alert routing, and noise reduction strategies during different error scenarios with varying user impact levels.
+
+### Prerequisites
+1. **Start the application**: Run `npm run dev` in the holiday-rush-demo directory
+2. **Open Sentry Issues dashboard**: Navigate to Issues section in your Sentry project
+3. **Configure alert channels**: Set up Slack and/or email notifications in your Sentry project
+4. **Access Smart Alerting Demo**: Navigate to http://localhost:3000/smart-alerting
+
+### Test Scenarios
+
+#### Scenario 1: Low Impact Error Testing
+**Purpose**: Demonstrate how smart alerting suppresses noise from minor errors that don't significantly impact users
+
+**Steps**:
+1. Navigate to http://localhost:3000/smart-alerting
+2. Locate the "Minor JS Error" scenario card
+3. Review the scenario details:
+   - User Impact: Low
+   - Affected Users: 5
+   - Error Frequency: 100/hour
+   - Revenue Impact: $0
+4. Click "Trigger Scenario" button
+5. Review the alert processing results
+6. Check Sentry Issues dashboard for the generated error
+
+**Expected Sentry Results**:
+- **Error grouping**: Minor JavaScript errors grouped under "holiday_minor_js_error" cluster
+- **Alert suppression**: `wouldTriggerAlert: false` due to low user impact
+- **Smart tags**: 
+  - `error_category: minor_js_error`
+  - `user_impact: low`
+  - `alert_priority: standard`
+  - `team: frontend`
+- **Context data**: Error impact showing minimal affected users and zero revenue impact
+- **Breadcrumbs**: Alert suppression reason logged
+
+**Screenshot Opportunities**:
+1. **Alert suppression dashboard**: Smart Alerting Demo results showing low-impact error with alert suppressed and reasoning
+2. **Error grouping view**: Sentry Issues page showing minor errors grouped together to reduce notification volume
+
+#### Scenario 2: Critical Payment Failure Testing
+**Purpose**: Demonstrate immediate alert routing for high-impact payment system failures
+
+**Steps**:
+1. In the Smart Alerting Demo, locate "Payment Failure" scenario
+2. Review critical impact details:
+   - User Impact: Critical  
+   - Affected Users: 1,200
+   - Error Frequency: 8/hour
+   - Revenue Impact: $15,000
+3. Click "Trigger Scenario" button
+4. Observe immediate alert processing
+5. Check for high-priority alert indicators
+
+**Expected Sentry Results**:
+- **Immediate alerting**: `wouldTriggerAlert: true` with critical priority
+- **Team routing**: Alert directed to `payments` team
+- **Multi-channel alerts**: Both PagerDuty and Slack notifications
+- **High-impact tags**: 
+  - `customer_tier: premium` (for some users)
+  - `alert_escalation: high_priority`
+  - `alert_priority: immediate`
+- **Revenue context**: Estimated revenue impact prominently displayed
+- **Error fingerprinting**: Grouped by payment failure pattern for intelligent clustering
+
+**Screenshot Opportunities**:
+1. **Critical alert dashboard**: Alert processing results showing payment failure with immediate routing to payments team and PagerDuty escalation
+2. **High-impact error context**: Sentry error details showing affected user count, revenue impact, and team assignment
+
+#### Scenario 3: Database Timeout with Dynamic Thresholds
+**Purpose**: Demonstrate how dynamic thresholds adjust alert sensitivity based on holiday traffic patterns
+
+**Steps**:
+1. Trigger "Database Timeout" scenario multiple times:
+   - First trigger: Note the baseline behavior
+   - Wait 30 seconds, trigger again
+   - Repeat 3-4 times to simulate sustained issues
+2. Review how dynamic thresholds respond to holiday traffic patterns
+3. Compare alert triggering between different times/patterns
+
+**Expected Sentry Results**:
+- **Dynamic threshold application**: `dynamicThreshold.applied: true`
+- **Holiday context**: "Holiday traffic patterns detected" reasoning
+- **Error clustering**: Multiple database timeouts grouped by `error_group` timestamp
+- **Progressive alerting**: First error may not alert, but sustained pattern triggers alerts
+- **Traffic-aware thresholds**: Different alert sensitivity during peak shopping hours
+- **Backend team routing**: Alerts properly routed to infrastructure/backend teams
+
+**Screenshot Opportunities**:
+1. **Dynamic threshold dashboard**: Alert rule configuration showing threshold settings for error rates during holiday traffic vs normal periods
+2. **Error clustering results**: Sentry Issues page showing grouped database timeout errors with consolidation reducing multiple individual errors to grouped issues
+
+#### Scenario 4: Error Impact Comparison Testing
+**Purpose**: Demonstrate how user impact metrics determine alert priority and routing
+
+**Steps**:
+1. Trigger scenarios in order of increasing impact:
+   - Minor JS Error (Low impact, 5 users)
+   - Inventory Error (Medium impact, 200 users)  
+   - Database Timeout (High impact, 500 users)
+   - Critical System Failure (Critical impact, 2,000 users)
+2. Compare alert processing results for each scenario
+3. Note different team assignments and notification channels
+4. Review user impact thresholds and routing decisions
+
+**Expected Sentry Results**:
+- **Graduated response**: Alert urgency increases with user impact
+- **Team specialization**: Different responsible teams based on error type
+- **Notification escalation**: 
+  - Low/Medium: Slack only
+  - High: Slack + enhanced monitoring  
+  - Critical: PagerDuty + Slack + immediate escalation
+- **Context differentiation**: Different context data emphasizing impact metrics
+- **Revenue correlation**: Higher impact errors include revenue impact estimates
+
+**Screenshot Opportunities**:
+1. **Impact-based routing comparison**: Side-by-side comparison of different error scenarios showing varying alert destinations and team assignments
+2. **User impact visualization**: Alert rule showing user impact thresholds with different notification channels for high-impact vs low-impact issues
+
+#### Scenario 5: Smart Grouping and Noise Reduction
+**Purpose**: Demonstrate how similar errors are intelligently grouped to prevent alert spam
+
+**Steps**:
+1. Rapidly trigger the same scenario multiple times:
+   - Choose "Database Timeout" scenario
+   - Click "Trigger Scenario" 5 times in quick succession
+   - Wait 1 minute
+   - Trigger 3 more times
+2. Check how errors are grouped and consolidated
+3. Review alert frequency and suppression logic
+4. Compare individual error events vs consolidated alerts
+
+**Expected Sentry Results**:
+- **Error consolidation**: Multiple similar errors grouped under single issue
+- **Fingerprinting**: Same `fingerprint` and `error_group` for related errors
+- **Alert deduplication**: Multiple errors result in fewer actual alerts
+- **Grouping metadata**: "Grouped with: Similar database_timeout errors in the last hour"
+- **Spam prevention**: Subsequent similar errors don't trigger new alerts
+- **Context preservation**: All error contexts maintained within the group
+
+**Screenshot Opportunities**:
+1. **Error consolidation dashboard**: Sentry Issues page showing how 8 individual database timeout errors are grouped into 2 consolidated issues
+2. **Smart grouping results**: Alert processing showing how similar errors are clustered to prevent notification spam
+
+#### Scenario 6: Holiday Traffic Pattern Recognition
+**Purpose**: Test how smart alerting adapts to expected holiday shopping patterns
+
+**Steps**:
+1. Test alerting behavior during different simulated traffic periods:
+   - Run tests during simulated "peak shopping hours" (9 AM - 11 PM)
+   - Compare with "off-peak hours" behavior
+   - Test during simulated "Black Friday" conditions (random 30% chance)
+2. Trigger the same error scenarios at different times
+3. Note threshold adjustments and alerting sensitivity
+4. Review holiday-specific context and reasoning
+
+**Expected Sentry Results**:
+- **Time-based thresholds**: Different alert sensitivity during peak vs off-peak hours
+- **Holiday awareness**: `dynamicThreshold.reason: "Holiday traffic patterns detected"`
+- **Seasonal adjustments**: Higher error tolerance during expected high-traffic periods
+- **Context annotations**: Holiday shopping context included in error data
+- **Pattern recognition**: Smart differentiation between normal holiday spikes and actual problems
+
+**Screenshot Opportunities**:
+1. **Holiday pattern recognition**: Alert processing results showing dynamic threshold adjustments for holiday traffic patterns
+2. **Time-based alerting**: Comparison of alert sensitivity between peak holiday shopping hours and normal periods
+
+### Performance Metrics to Monitor
+
+1. **Alert Quality Metrics**:
+   - Alert signal-to-noise ratio (actionable vs spam alerts)
+   - Time to resolution for different impact levels
+   - Alert accuracy (true positive rate)
+   - Team response times by alert category
+
+2. **Smart Grouping Effectiveness**:
+   - Number of individual errors vs consolidated alerts
+   - Grouping accuracy (similar errors properly clustered)
+   - Alert volume reduction percentage
+   - Context preservation in grouped errors
+
+3. **Dynamic Threshold Performance**:
+   - Threshold adjustment frequency during traffic spikes
+   - False positive rate during holiday periods
+   - Missed critical issues due to threshold adjustments
+   - Alert recovery time when thresholds normalize
+
+### Alert Configuration for Smart Alerting Testing
+
+**Set up these intelligent alerts in Sentry**:
+1. **User Impact-Based Alerts**:
+   - >1000 affected users: Immediate PagerDuty alert
+   - >500 affected users: Enhanced Slack notification
+   - >100 affected users: Standard Slack alert
+   - <50 affected users: Log only, no immediate alert
+
+2. **Revenue Impact Alerts**:
+   - >$10,000 estimated impact: Critical escalation
+   - >$1,000 estimated impact: High priority alert
+   - <$500 estimated impact: Standard monitoring
+
+3. **Team-Based Routing**:
+   - Payment errors → Payments team + PagerDuty
+   - Database issues → Backend team + Slack
+   - Frontend errors → Frontend team + Slack (low priority only)
+   - Infrastructure failures → SRE team + PagerDuty
+
+4. **Dynamic Threshold Rules**:
+   - Peak hours (9 AM - 11 PM): 2x normal error rate threshold
+   - Black Friday simulation: 3x normal threshold
+   - Off-peak hours: Standard thresholds
+   - Weekend rates: 1.5x threshold adjustment
+
+**Test alert configuration by**:
+- Verifying proper team routing for each error type
+- Confirming impact-based escalation works correctly
+- Testing threshold adjustments during simulated holiday traffic
+- Validating alert suppression for low-impact issues
+
+### Key Screenshots for Article
+
+1. **Alert Rule Configuration**
+   - Caption: "Sentry alert rule configuration showing dynamic threshold settings for error rates during holiday traffic vs normal periods"
+   - Shows: Alert rules with traffic-aware thresholds and escalation policies
+
+2. **Intelligent Error Grouping**
+   - Caption: "Sentry Issues page showing grouped errors from database timeouts affecting multiple checkout API endpoints, with consolidation reducing 15 individual errors to 2 grouped issues"
+   - Shows: Before/after view of error consolidation and grouping effectiveness
+
+3. **Impact-Based Alert Routing**
+   - Caption: "Alert rule showing user impact thresholds with different notification channels for high-impact vs low-impact issues during holiday periods"
+   - Shows: Alert routing configuration with impact-based escalation and team assignment
+
+4. **Smart Alerting Demo Interface**
+   - Caption: "Smart Alerting Demo showing different error scenarios with user impact levels and alert processing results"
+   - Shows: Interactive demo interface with various error scenarios and their alert handling outcomes
+
+### Notes for Screenshot Capture
+
+- **Alert suppression examples**: Show low-impact errors being filtered out to prevent noise
+- **Critical alert escalation**: Demonstrate immediate routing of high-impact payment/system failures
+- **Error grouping effectiveness**: Before/after views showing individual errors consolidated into manageable groups
+- **Dynamic threshold adaptation**: Show how thresholds adjust for holiday traffic patterns
+- **Team-based routing**: Display how different error types route to appropriate teams
+- **Revenue impact context**: Highlight how financial impact influences alert priority
+
+This testing approach demonstrates the comprehensive smart alerting system described in the article, showing how intelligent error processing, impact-based routing, and noise reduction work together to ensure development teams receive actionable alerts during critical holiday shopping periods without being overwhelmed by notification spam.
 
 ## Section 5: User Experience Issues
 [Testing walkthrough will be written by Claude CLI session]

@@ -64,7 +64,24 @@ Focus optimization on your highest-traffic holiday pages first. Product category
 Configure performance alerts that trigger when page speed metrics degrade beyond acceptable thresholds. Set different alert levels for your most critical pages – a 2-second TTFB might be tolerable for a blog post but catastrophic for your checkout page during holiday shopping. When performance starts degrading, you'll know exactly which pages need immediate attention to maintain holiday ecommerce readiness.
 
 ## 4. Smart Alerting
-[Section 4 content will be written by Claude CLI session]
+
+Alert fatigue kills holiday ecommerce readiness faster than any technical issue. When your team ignores 50 Slack notifications about minor JavaScript errors, they'll miss the critical payment gateway failure that costs thousands in lost sales. Smart alerting means getting the right alerts to the right people at the right time – not drowning your team in notification noise.
+
+The key is setting threshold-based alerts that account for holiday traffic patterns. A 5% error rate during normal traffic might indicate a serious problem, but during Black Friday's 10x traffic spike, it could be completely normal. Configure dynamic thresholds that automatically adjust for seasonal patterns instead of fixed numbers that trigger false alarms.
+
+*[Screenshot: Sentry alert rule configuration showing dynamic threshold settings for error rates during holiday traffic vs normal periods]*
+
+Group similar issues intelligently to reduce alert volume. When a database timeout affects multiple API endpoints, you want one consolidated alert – not 20 separate notifications for each affected transaction. Sentry's issue grouping automatically clusters related errors by stack trace similarity and error patterns, giving you actionable alerts instead of notification spam.
+
+*[Screenshot: Sentry Issues page showing grouped errors from database timeouts affecting multiple checkout API endpoints, with consolidation reducing 15 individual errors to 2 grouped issues]*
+
+Route critical alerts where your team actually monitors during peak seasons. Holiday ecommerce teams often work in shifts, with different on-call rotations handling overnight traffic spikes. Configure alert destinations based on severity levels – send payment processing failures to PagerDuty for immediate response, but route minor performance degradation to Slack channels your team checks regularly.
+
+Filter alerts by user impact to prioritize what matters most. An error affecting 1,000 users during holiday shopping deserves immediate attention, while a bug hitting 5 users might wait until morning. Configure alerts based on affected user counts and revenue impact rather than raw error frequencies.
+
+*[Screenshot: Alert rule showing user impact thresholds with different notification channels for high-impact vs low-impact issues during holiday periods]*
+
+Smart ownership rules ensure alerts reach the right developers immediately. When a payment integration fails during peak traffic, the payment team needs to know within minutes – not the frontend developers who can't fix the issue. Use code ownership mapping and team-based routing to get critical alerts to the people who can actually resolve them during your busiest selling days.
 
 ## 5. User Experience Issues
 [Section 5 content will be written by Claude CLI session]
