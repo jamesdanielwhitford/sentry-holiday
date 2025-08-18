@@ -1,4 +1,4 @@
-`# Holiday Ecommerce Checklist: A Developer's Survival Guide
+# Holiday Ecommerce Checklist: A Developer's Survival Guide
 
 When your checkout page freezes during Black Friday traffic, customers don't wait around to see if it recovers. They abandon their carts and move to your competitors' sites that actually work. Last year, ecommerce businesses lost an estimated $18 billion in revenue during peak holiday periods due to performance issues, payment failures, and checkout problems that could have been detected and prevented with proper monitoring.
 
