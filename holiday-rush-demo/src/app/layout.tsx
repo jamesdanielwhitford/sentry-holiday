@@ -1,16 +1,22 @@
 import './globals.css'
+import * as Sentry from '@sentry/nextjs';
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import Header from '@/components/Header'
 
 const inter = Inter({ subsets: ['latin'] })
 
-export const metadata: Metadata = {
-  title: 'Holiday Rush Demo - Your Festive Shopping Destination',
-  description: 'Discover amazing holiday deals and gifts for everyone on your list. Fast shipping, great prices, and festive products.',
-  keywords: 'holiday shopping, christmas gifts, winter wear, holiday decorations',
-  authors: [{ name: 'Holiday Rush Demo' }],
-  robots: 'index, follow',
+export function generateMetadata(): Metadata {
+  return {
+    title: 'Holiday Rush Demo - Your Festive Shopping Destination',
+    description: 'Discover amazing holiday deals and gifts for everyone on your list. Fast shipping, great prices, and festive products.',
+    keywords: 'holiday shopping, christmas gifts, winter wear, holiday decorations',
+    authors: [{ name: 'Holiday Rush Demo' }],
+    robots: 'index, follow',
+    other: {
+      ...Sentry.getTraceData()
+    }
+  };
 }
 
 export default function RootLayout({
