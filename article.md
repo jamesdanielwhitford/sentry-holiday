@@ -84,7 +84,24 @@ Filter alerts by user impact to prioritize what matters most. An error affecting
 Smart ownership rules ensure alerts reach the right developers immediately. When a payment integration fails during peak traffic, the payment team needs to know within minutes – not the frontend developers who can't fix the issue. Use code ownership mapping and team-based routing to get critical alerts to the people who can actually resolve them during your busiest selling days.
 
 ## 5. User Experience Issues
-[Section 5 content will be written by Claude CLI session]
+
+Silent user experience problems destroy holiday ecommerce conversions without triggering obvious errors. When customers abandon carts, struggle with checkout forms, or rage-click broken buttons, traditional error monitoring misses these critical issues. Session Replay captures the visual context behind user frustration, showing you exactly what went wrong in their browser.
+
+Abandoned cart scenarios often stem from subtle UX problems that don't throw exceptions. A payment form might technically work but confuse users with unclear validation messages. Session Replay records the complete user session – clicks, form inputs, scrolling, and navigation patterns – revealing why customers leave your checkout flow without completing purchases.
+
+*[Screenshot: Session Replay showing a user abandoning cart after multiple failed attempts to submit payment form, with highlighted interaction patterns]*
+
+Rage clicks and error clicks indicate deeper UX issues during high-traffic periods. When users repeatedly click non-responsive buttons or frantically scroll looking for missing content, they're experiencing real problems that impact conversions. Session Replay captures these behavioral patterns automatically, flagging sessions where users show frustration indicators.
+
+Holiday traffic creates unique user experience challenges that only surface under load. Slow-loading product images might cause layout shifts that move "Add to Cart" buttons just as customers try clicking them. Auto-complete dropdowns might break under heavy database load, forcing users to manually type shipping addresses. Session Replay shows you these real-world issues as they happen.
+
+*[Screenshot: Session Replay demonstrating layout shift causing user to miss "Add to Cart" button during slow image loading]*
+
+User Feedback widgets complement Session Replay by capturing direct customer input about problems they encounter. Instead of guessing why conversion rates drop during peak traffic, you get specific feedback: "Checkout button wouldn't work on mobile" or "Shipping calculator kept timing out." This direct insight helps prioritize which UX issues hurt holiday ecommerce readiness most.
+
+*[Screenshot: User Feedback widget embedded in ecommerce site showing recent feedback submissions about checkout issues during holiday traffic]*
+
+Configure Session Replay sampling to focus on critical user journeys during peak seasons. Sample 100% of sessions that reach your checkout pages but encounter errors. Sample 10% of general browsing sessions to capture overall experience issues. When holiday traffic creates unexpected UX problems, you'll have complete visual context for debugging user-reported issues instead of trying to reproduce problems from vague descriptions.
 
 ## 6. Error Prevention
 [Section 6 content will be written by Claude CLI session]

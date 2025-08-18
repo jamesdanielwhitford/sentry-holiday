@@ -237,6 +237,25 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
     setDiscount(0)
   }
 
+  // Test checkout abandonment scenario
+  const testCheckoutAbandonment = async () => {
+    try {
+      const response = await fetch('/api/user-experience-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario: 'checkout_abandonment' })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        console.error('Checkout abandonment test:', error);
+        alert('Payment processing issue - users would likely abandon cart here');
+      }
+    } catch (error) {
+      console.error('Checkout abandonment test failed:', error);
+    }
+  }
+
   if (cart.length === 0) {
     return (
       <div className="text-center py-16">
@@ -663,13 +682,21 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
                   <button onClick={handlePrevStep} className="btn-secondary">
                     Back to Payment
                   </button>
-                  <button 
-                    onClick={handleSubmitOrder} 
-                    disabled={isLoading}
-                    className="btn-primary"
-                  >
-                    {isLoading ? 'Processing...' : `Place Order - $${total.toFixed(2)}`}
-                  </button>
+                  <div className="space-x-2">
+                    <button 
+                      onClick={testCheckoutAbandonment}
+                      className="btn-secondary text-sm"
+                    >
+                      Test Abandonment
+                    </button>
+                    <button 
+                      onClick={handleSubmitOrder} 
+                      disabled={isLoading}
+                      className="btn-primary"
+                    >
+                      {isLoading ? 'Processing...' : `Place Order - $${total.toFixed(2)}`}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

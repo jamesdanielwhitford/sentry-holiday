@@ -826,7 +826,259 @@ This section tests the smart alerting implementation that demonstrates intellige
 This testing approach demonstrates the comprehensive smart alerting system described in the article, showing how intelligent error processing, impact-based routing, and noise reduction work together to ensure development teams receive actionable alerts during critical holiday shopping periods without being overwhelmed by notification spam.
 
 ## Section 5: User Experience Issues
-[Testing walkthrough will be written by Claude CLI session]
+
+### Overview
+This section tests the Session Replay and User Feedback integration that captures user experience problems like abandoned carts, UI glitches, layout shifts, rage clicks, and unresponsive elements during holiday traffic conditions.
+
+### Prerequisites
+1. **Start the application**: Run `npm run dev` in the holiday-rush-demo directory
+2. **Open Sentry Replays**: Navigate to Replays section in your Sentry project dashboard
+3. **Enable User Feedback widget**: Verify the feedback widget appears in the bottom right of pages
+4. **Browser setup**: Use different browsers/devices to test various UX scenarios
+5. **Network throttling**: Enable slow connection simulation in DevTools for realistic testing
+
+### Test Scenarios
+
+#### Scenario 1: Session Replay Configuration Testing
+**Purpose**: Verify Session Replay captures user interactions and provides visual context for UX issues
+
+**Steps**:
+1. Navigate to http://localhost:3000/user-experience
+2. Observe the User Experience Issues Demo page loads correctly
+3. Notice the User Feedback widget in the bottom-right corner
+4. Test each UX scenario button and observe interactions are being recorded
+5. Check browser console for Session Replay initialization messages
+6. Perform various interactions:
+   - Scroll up and down the page
+   - Click buttons multiple times quickly (rage clicking)
+   - Fill out forms and abandon them
+   - Navigate between pages while scenarios are running
+
+**Expected Sentry Results**:
+- **Session Replay**: Active recording with sampling rate of 10% for normal sessions, 100% for error sessions
+- **Breadcrumbs**: User interaction breadcrumbs for clicks, form inputs, and navigation
+- **Replay Sessions**: Visual recordings of user interactions available in Sentry dashboard
+- **Privacy Controls**: Sensitive data properly masked/redacted in recordings
+
+**Screenshot Opportunities**:
+1. **Session Replay Interface**: Session Replay showing a user abandoning cart after multiple failed attempts to submit payment form, with highlighted interaction patterns
+2. **User Interaction Timeline**: Complete session timeline showing clicks, scrolls, and form interactions leading to UX issue
+
+#### Scenario 2: Layout Shift and UI Glitches
+**Purpose**: Capture Cumulative Layout Shift (CLS) issues and visual stability problems during content loading
+
+**Steps**:
+1. Navigate to the User Experience demo page
+2. Click "Trigger Layout Shift" button
+3. Watch the simulated content loading that pushes the "Add to Cart" button down
+4. Try to click the "Add to Cart" button while it's moving
+5. Repeat the test 3-4 times to generate consistent Session Replay data
+6. Navigate to different pages while layout shift is occurring
+
+**Expected Sentry Results**:
+- **Layout Shift Events**: CLS measurements captured in performance monitoring
+- **Session Replay**: Visual recording showing content jumping and button displacement
+- **User Frustration Indicators**: Multiple clicks on moved elements indicating user confusion
+- **Breadcrumbs**: Layout shift events with timing and element information
+
+**Screenshot Opportunities**:
+1. **Layout Shift in Action**: Session Replay demonstrating layout shift causing user to miss "Add to Cart" button during slow image loading
+2. **CLS Metrics Dashboard**: Performance monitoring showing Cumulative Layout Shift spikes during holiday traffic
+
+#### Scenario 3: Unresponsive Button (Rage Clicks)
+**Purpose**: Demonstrate how Session Replay captures user frustration through rapid clicking patterns
+
+**Steps**:
+1. On the User Experience demo page, click "Apply Discount Code" button 
+2. Observe the button becomes unresponsive for 3 seconds
+3. Click the button rapidly multiple times while it appears broken (rage clicking)
+4. Wait for the button to respond and show the success message
+5. Test the API endpoint directly by clicking the button again
+6. Check browser console for network requests and errors
+
+**Expected Sentry Results**:
+- **Rage Click Detection**: Session Replay flags sessions with multiple rapid clicks on the same element
+- **API Calls**: Network requests to `/api/user-experience-test` with rage_click_scenario
+- **User Frustration Metrics**: Session tagged with rage click indicators
+- **Response Time Issues**: 3-second delay captured in performance monitoring
+
+**Screenshot Opportunities**:
+1. **Rage Click Pattern**: Session Replay showing multiple rapid clicks on unresponsive button with click visualization
+2. **User Frustration Analytics**: Dashboard showing sessions with rage click patterns during peak traffic
+
+#### Scenario 4: Form Abandonment and Validation Issues
+**Purpose**: Track form completion issues and confusing validation that leads to user abandonment
+
+**Steps**:
+1. Navigate to User Experience demo page
+2. Fill out the newsletter signup form with an invalid email format
+3. Click "Subscribe to Newsletter" button
+4. Observe the confusing error message behavior
+5. Try again with a valid email and observe the unclear feedback
+6. Navigate away from the page without completing the form
+7. Test the same scenario from the checkout flow:
+   - Add items to cart and proceed to checkout
+   - Fill out some shipping information but leave required fields empty
+   - Click "Test Abandonment" button on the final checkout step
+   - Observe the simulated payment timeout scenario
+
+**Expected Sentry Results**:
+- **Form Abandonment Events**: Sessions where users start but don't complete forms
+- **Validation Errors**: API errors from `/api/user-experience-test` with form_validation_error scenario
+- **Session Context**: Form field completion rates and abandonment points
+- **User Journey Tracking**: Complete path from cart to abandonment point
+
+**Screenshot Opportunities**:
+1. **Form Abandonment Journey**: Session Replay showing user starting checkout form but abandoning after validation confusion
+2. **Checkout Flow Issues**: Complete user session from cart addition to abandonment during payment processing
+
+#### Scenario 5: Mobile Layout and Accessibility Issues
+**Purpose**: Test Session Replay capture of mobile-specific UX problems and responsive design issues
+
+**Steps**:
+1. Open browser DevTools and switch to mobile device simulation (iPhone 12 Pro)
+2. Navigate to http://localhost:3000/user-experience
+3. Test all UX scenarios on mobile view:
+   - Layout shift with smaller screen
+   - Button responsiveness on touch devices
+   - Form usability on mobile keyboards
+   - Image loading issues with slower connections
+4. Enable network throttling (Slow 3G) and repeat tests
+5. Try to use the User Feedback widget on mobile
+6. Submit feedback about mobile usability issues
+
+**Expected Sentry Results**:
+- **Device Context**: Session tagged with mobile device, viewport, and network information
+- **Touch Interactions**: Mobile-specific interaction patterns (taps, swipes, pinch-to-zoom)
+- **Performance on Mobile**: Slower loading times and their impact on UX
+- **Mobile-Specific Errors**: API calls with mobile_layout_issue scenario
+
+**Screenshot Opportunities**:
+1. **Mobile UX Issues**: Session Replay on mobile showing touch interaction problems and layout issues
+2. **Responsive Design Problems**: Side-by-side comparison of desktop vs mobile user experience issues
+
+#### Scenario 6: User Feedback Widget Testing
+**Purpose**: Test the integrated User Feedback widget and screenshot capability
+
+**Steps**:
+1. While experiencing any of the UX issues above, click the User Feedback widget
+2. Fill out feedback form with detailed description of the problem:
+   - "Layout keeps jumping while I try to click buttons"
+   - "Checkout form is confusing and doesn't give clear error messages"  
+   - "Images load too slowly causing buttons to move"
+3. Enable screenshot capture and include a screenshot with feedback
+4. Submit feedback and verify it's received in Sentry
+5. Test feedback widget on different pages (home, products, cart, checkout)
+6. Submit feedback without screenshots to test both modes
+
+**Expected Sentry Results**:
+- **User Feedback Events**: Feedback submissions linked to Session Replay recordings
+- **Screenshots**: Attached screenshots showing the exact UI state when feedback was submitted  
+- **Session Context**: Feedback automatically linked to the active session replay
+- **User Journey Context**: Feedback associated with complete user journey and interaction history
+
+**Screenshot Opportunities**:
+1. **User Feedback Widget**: User Feedback widget embedded in ecommerce site showing recent feedback submissions about checkout issues during holiday traffic
+2. **Feedback with Session Context**: Sentry dashboard showing user feedback automatically linked to session replay for complete context
+
+### API Testing Scenarios
+
+#### Test All User Experience API Endpoints
+**Purpose**: Verify backend UX scenario generation works correctly
+
+**Steps**:
+1. Test each API scenario directly:
+   ```bash
+   curl -X POST http://localhost:3000/api/user-experience-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "form_validation_error"}'
+   
+   curl -X POST http://localhost:3000/api/user-experience-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "checkout_abandonment"}'
+   
+   curl -X POST http://localhost:3000/api/user-experience-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "rage_click_scenario"}'
+   
+   curl -X POST http://localhost:3000/api/user-experience-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "slow_image_loading"}'
+   ```
+
+2. Check GET endpoint for available scenarios:
+   ```bash
+   curl http://localhost:3000/api/user-experience-test
+   ```
+
+**Expected Results**:
+- Each scenario should return appropriate error codes and messages
+- Sentry should capture errors with proper context and tagging
+- API responses should simulate realistic UX problem scenarios
+- Error messages should reflect user-facing issues during holiday traffic
+
+### Session Replay Configuration Verification
+
+#### Verify Sampling Rates
+**Test Configuration**:
+- Normal sessions: 10% sampling rate
+- Error sessions: 100% sampling rate  
+- Privacy settings: Text masking enabled, media blocking enabled
+
+#### Verify Data Collection
+**Check Collection**:
+1. **User Interactions**: Clicks, form inputs, navigation
+2. **Performance Data**: Page load times, resource loading
+3. **Error Context**: Errors automatically trigger replay capture
+4. **Privacy Protection**: Sensitive data properly redacted
+
+### Alert Configuration for UX Issues
+
+**Set up these UX-focused alerts in Sentry**:
+1. **High Cart Abandonment Rate**: >15% abandonment in checkout flow
+2. **Rage Click Sessions**: Sessions with >10 rapid clicks on same element
+3. **Form Completion Rate Drop**: <60% form completion rate
+4. **Mobile UX Issues**: >20% error rate on mobile sessions
+5. **User Feedback Spike**: >5 negative feedback submissions per hour
+
+**Test alerts by**:
+- Running multiple UX test scenarios simultaneously
+- Simulating holiday traffic with UX problems
+- Submitting multiple user feedback reports
+- Monitoring alert notifications and team routing
+
+### Key Screenshots for Article
+
+1. **Session Replay User Journey**
+   - Caption: "Session Replay showing a user abandoning cart after multiple failed attempts to submit payment form, with highlighted interaction patterns"
+   - Shows: Complete user session with clicks, form interactions, and abandonment point
+
+2. **Layout Shift Visualization**
+   - Caption: "Session Replay demonstrating layout shift causing user to miss 'Add to Cart' button during slow image loading"
+   - Shows: Visual recording of CLS issues and user frustration patterns
+
+3. **User Feedback Integration**  
+   - Caption: "User Feedback widget embedded in ecommerce site showing recent feedback submissions about checkout issues during holiday traffic"
+   - Shows: Active feedback widget with submitted user reports
+
+4. **Rage Click Detection**
+   - Caption: "Session Replay highlighting rage click patterns where users repeatedly clicked unresponsive buttons during checkout flow"
+   - Shows: Click visualization and user frustration indicators
+
+5. **Mobile UX Issues**
+   - Caption: "Session Replay on mobile device showing touch interaction problems and responsive design issues during holiday shopping"
+   - Shows: Mobile-specific UX problems and interaction patterns
+
+### Notes for Screenshot Capture
+
+- **User behavior patterns**: Focus on realistic interaction sequences that holiday shoppers would experience
+- **Error correlation**: Show how UX issues connect to business metrics (conversion rates, cart abandonment)
+- **Session context**: Capture complete user journeys, not isolated interactions
+- **Privacy demonstration**: Show how sensitive data is properly masked in recordings
+- **Mobile vs desktop**: Compare UX issues across different device types
+- **Real-time feedback**: Demonstrate immediate feedback collection during UX problems
+
+This testing approach demonstrates how Session Replay and User Feedback work together to capture and understand user experience issues that traditional error monitoring misses, especially during high-traffic holiday shopping periods when UX problems directly impact revenue.
 
 ## Section 6: Error Prevention
 [Testing walkthrough will be written by Claude CLI session]
