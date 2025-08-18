@@ -1,4 +1,5 @@
 import ProductGrid from '@/components/ProductGrid'
+import PageSpeedMonitor from '@/components/PageSpeedMonitor'
 import { products } from '@/lib/data'
 
 export const metadata = {
@@ -37,6 +38,11 @@ export default function ProductsPage() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* Page Speed Monitor - for demonstration */}
+        <div className="mb-8">
+          <PageSpeedMonitor />
+        </div>
+        
         <ProductGrid products={products} />
       </div>
 

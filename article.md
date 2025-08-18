@@ -44,7 +44,24 @@ Third-party integrations often become bottlenecks during peak seasons. Payment p
 Set up performance alerts that trigger when key metrics degrade. Configure thresholds for database query times, API response rates, and memory usage that account for expected holiday traffic patterns. When your application starts buckling under pressure, you'll know exactly where to focus optimization efforts instead of blindly scaling resources.
 
 ## 3. Page Speed Optimization
-[Section 3 content will be written by Claude CLI session]
+
+Slow pages kill holiday ecommerce sales faster than any other performance issue. When your Time to First Byte (TTFB) climbs from 200ms to 2 seconds during Black Friday traffic, you're watching potential customers click away to competitors. Every 100ms delay costs you 1% in conversion rates – and during peak holiday shopping, those milliseconds add up to thousands in lost revenue.
+
+Core Web Vitals become critical during holiday traffic spikes. Largest Contentful Paint (LCP) measures how quickly your main product images and content load. Cumulative Layout Shift (CLS) tracks whether your checkout buttons jump around as page elements load. First Input Delay (FID) shows how responsive your site feels when customers try to add items to their cart.
+
+*[Screenshot: Sentry Web Vitals dashboard showing LCP, CLS, and FID metrics during holiday traffic with performance degradation highlighted]*
+
+Sentry's real user monitoring reveals which specific page elements cause performance bottlenecks. That hero banner on your homepage might render instantly during testing but take 3 seconds to load when compressed through mobile networks during holiday shopping. Performance monitoring tracks real user experiences across different devices and connection speeds.
+
+The key is tracing performance issues down to individual spans and API calls. A slow product page might stem from inefficient database queries, oversized images, or third-party recommendation widgets. Performance tracing shows you exactly which component is dragging down your TTFB so you can prioritize optimization efforts.
+
+*[Screenshot: Performance trace showing a slow product page with spans broken down by database queries, image loading, and third-party API calls]*
+
+Focus optimization on your highest-traffic holiday pages first. Product category pages and checkout flows handle the most volume during seasonal spikes. Use performance data to identify which pages have the worst Core Web Vitals scores and tackle those bottlenecks before peak traffic arrives.
+
+*[Screenshot: Sentry performance overview showing page-by-page breakdown of Core Web Vitals scores with holiday product pages highlighted for optimization priority]*
+
+Configure performance alerts that trigger when page speed metrics degrade beyond acceptable thresholds. Set different alert levels for your most critical pages – a 2-second TTFB might be tolerable for a blog post but catastrophic for your checkout page during holiday shopping. When performance starts degrading, you'll know exactly which pages need immediate attention to maintain holiday ecommerce readiness.
 
 ## 4. Smart Alerting
 [Section 4 content will be written by Claude CLI session]

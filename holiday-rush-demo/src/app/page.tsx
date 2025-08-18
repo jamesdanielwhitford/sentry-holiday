@@ -1,23 +1,120 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { getFeaturedProducts } from '@/lib/data'
 import { CartManager } from '@/components/ShoppingCart'
+import PageSpeedMonitor from '@/components/PageSpeedMonitor'
+import * as Sentry from '@sentry/nextjs'
 
 export default function HomePage() {
   const featuredProducts = getFeaturedProducts()
+  const [pageLoadTime, setPageLoadTime] = useState<number | null>(null)
+  const [imageLoadTimes, setImageLoadTimes] = useState<Record<string, number>>({})
+  
+  // Track page load performance
+  useEffect(() => {
+    const startTime = performance.now()
+    
+    // Track when the page finishes loading
+    const handleLoad = () => {
+      const loadTime = performance.now() - startTime
+      setPageLoadTime(loadTime)
+      
+      // Send to Sentry
+      Sentry.setMeasurement('homepage.load_time', loadTime)
+      
+      if (loadTime > 2000) {
+        Sentry.addBreadcrumb({
+          message: 'Slow homepage load detected',
+          level: 'warning',
+          data: {
+            loadTime,
+            threshold: 2000
+          }
+        })
+      }
+    }
+    
+    // If already loaded
+    if (document.readyState === 'complete') {
+      handleLoad()
+    } else {
+      window.addEventListener('load', handleLoad)
+      return () => window.removeEventListener('load', handleLoad)
+    }
+  }, [])
   
   const handleAddToCart = (productId: string) => {
-    const product = featuredProducts.find(p => p.id === productId)
-    if (product) {
-      CartManager.addItem(product, 1)
+    return Sentry.startSpan(
+      {
+        name: 'Homepage.add_to_cart',
+        attributes: {
+          'product.id': productId,
+          'component': 'homepage_featured'
+        }
+      },
+      () => {
+        const product = featuredProducts.find(p => p.id === productId)
+        if (product) {
+          CartManager.addItem(product, 1)
+          
+          // Track cart addition
+          Sentry.addBreadcrumb({
+            message: 'Product added to cart from homepage',
+            level: 'info',
+            data: {
+              productId,
+              productName: product.name,
+              source: 'featured_products'
+            }
+          })
+        }
+      }
+    )
+  }
+  
+  // Track image loading performance for LCP optimization
+  const handleImageLoad = (productId: string, startTime: number) => {
+    const loadTime = performance.now() - startTime
+    setImageLoadTimes(prev => ({
+      ...prev,
+      [productId]: loadTime
+    }))
+    
+    // Track slow image loads that affect LCP
+    if (loadTime > 1000) {
+      Sentry.addBreadcrumb({
+        message: 'Slow image load detected',
+        level: 'warning',
+        data: {
+          productId,
+          loadTime,
+          imageType: 'featured_product'
+        }
+      })
     }
+  }
+  
+  const handleImageError = (productId: string) => {
+    Sentry.captureException(new Error(`Failed to load featured product image: ${productId}`), {
+      tags: {
+        component: 'homepage',
+        error_type: 'image_load_failure'
+      }
+    })
   }
 
   return (
     <div className="space-y-16 pb-16">
+      {/* Page Speed Monitor - Development/Demo Tool */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+          <PageSpeedMonitor />
+        </div>
+      )}
+      
       {/* Hero Section */}
       <section className="relative bg-gradient-to-br from-primary-600 to-holiday-green text-white">
         <div className="absolute inset-0 bg-black/20"></div>
@@ -91,25 +188,39 @@ export default function HomePage() {
         </div>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
-          {featuredProducts.map((product) => (
-            <div key={product.id} className="card group">
-              <div className="relative">
-                <Image
-                  src={product.image}
-                  alt={product.name}
-                  width={400}
-                  height={400}
-                  className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                {product.originalPrice && (
-                  <span className="absolute top-3 left-3 badge-sale">
-                    Save ${(product.originalPrice - product.price).toFixed(2)}
+          {featuredProducts.map((product, index) => {
+            const imageStartTime = performance.now()
+            return (
+              <div key={product.id} className="card group">
+                <div className="relative">
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    width={400}
+                    height={400}
+                    className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
+                    priority={index === 0} // Prioritize first image for LCP optimization
+                    onLoad={() => handleImageLoad(product.id, imageStartTime)}
+                    onError={() => handleImageError(product.id)}
+                    placeholder="blur"
+                    blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
+                  />
+                  {product.originalPrice && (
+                    <span className="absolute top-3 left-3 badge-sale">
+                      Save ${(product.originalPrice - product.price).toFixed(2)}
+                    </span>
+                  )}
+                  <span className="absolute top-3 right-3 badge-featured">
+                    Featured
                   </span>
-                )}
-                <span className="absolute top-3 right-3 badge-featured">
-                  Featured
-                </span>
-              </div>
+                  
+                  {/* Performance indicator for development */}
+                  {process.env.NODE_ENV === 'development' && imageLoadTimes[product.id] && (
+                    <span className="absolute bottom-3 left-3 text-xs bg-black/50 text-white px-2 py-1 rounded">
+                      {Math.round(imageLoadTimes[product.id])}ms
+                    </span>
+                  )}
+                </div>
               <div className="p-6">
                 <h3 className="text-xl font-semibold mb-2 group-hover:text-primary-600 transition-colors">
                   {product.name}
@@ -172,6 +283,25 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      
+      {/* Performance Footer - Development Only */}
+      {process.env.NODE_ENV === 'development' && pageLoadTime && (
+        <div className="bg-gray-100 border-t">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-center justify-between text-sm text-gray-600">
+              <span>Page Load Time: {Math.round(pageLoadTime)}ms</span>
+              <span>Images Loaded: {Object.keys(imageLoadTimes).length}</span>
+              <span>
+                Avg Image Load: {
+                  Object.keys(imageLoadTimes).length > 0 
+                    ? Math.round(Object.values(imageLoadTimes).reduce((a, b) => a + b, 0) / Object.values(imageLoadTimes).length)
+                    : 0
+                }ms
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

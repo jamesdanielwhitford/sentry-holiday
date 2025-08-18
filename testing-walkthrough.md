@@ -347,7 +347,232 @@ This section tests the performance monitoring implementation that demonstrates h
 This testing approach demonstrates the performance monitoring capabilities described in the article, showing how to identify bottlenecks before they cascade into system failures during peak traffic periods.
 
 ## Section 3: Page Speed Optimization
-[Testing walkthrough will be written by Claude CLI session]
+
+### Overview
+This section tests the Web Vitals monitoring implementation that demonstrates Core Web Vitals tracking, TTFB optimization, image loading performance, and real-time page speed monitoring during various performance scenarios.
+
+### Prerequisites
+1. **Start the application**: Run `npm run dev` in the holiday-rush-demo directory
+2. **Open Sentry Performance dashboard**: Navigate to Performance section in your Sentry project
+3. **Browser Developer Tools**: Open Lighthouse, Performance, and Network tabs
+4. **Web Vitals extension**: Install [Web Vitals Chrome extension](https://chrome.google.com/webstore/detail/web-vitals/ahfhijdlegdabablpippeagghigmibma) for real-time monitoring
+
+### Test Scenarios
+
+#### Scenario 1: Web Vitals Baseline Measurement
+**Purpose**: Establish baseline Web Vitals measurements and demonstrate real-time monitoring
+
+**Steps**:
+1. Navigate to http://localhost:3000 (homepage)
+2. Wait for the page to fully load and observe the Page Speed Monitor component
+3. Note the real-time Web Vitals measurements (LCP, FID, CLS, TTFB)
+4. Navigate to http://localhost:3000/products 
+5. Observe the Page Speed Monitor showing different metrics for the products page
+6. Perform user interactions:
+   - Click product filters
+   - Search for products 
+   - Add items to cart
+   - Scroll through the page
+7. Watch how FID and CLS metrics update with interactions
+
+**Expected Sentry Results**:
+- **Measurements**: `LCP`, `FID`, `CLS`, `TTFB` metrics automatically captured
+- **Breadcrumbs**: Web Vital measurements with ratings (good/needs-improvement/poor)
+- **Warnings**: Alert messages if any Web Vital has "poor" rating
+- **Page context**: Measurements tagged with specific page routes
+
+**Screenshot Opportunities**:
+1. **Real-time Web Vitals dashboard**: Page Speed Monitor component showing live LCP, CLS, and FID metrics during holiday traffic with performance degradation highlighted
+2. **Sentry Web Vitals integration**: Sentry dashboard showing Web Vitals measurements over time with trend analysis
+
+#### Scenario 2: TTFB Performance Testing
+**Purpose**: Demonstrate Time to First Byte optimization and server-side performance monitoring
+
+**Steps**:
+1. Test different TTFB scenarios using the Page Speed Monitor:
+   - Click "Normal Load" button and observe TTFB results
+   - Click "DB Bottleneck" button (simulates slow database queries)
+   - Click "Cold Start" button (simulates serverless cold starts) 
+   - Click "3rd Party Timeout" button (simulates external service delays)
+   - Click "Memory Pressure" button (simulates high memory usage)
+   - Click "CDN Miss" button (simulates cache misses)
+2. Compare TTFB results across different scenarios
+3. Run each scenario multiple times to see performance variations
+4. Monitor browser Network tab to see actual request timing
+
+**Expected Sentry Results**:
+- **TTFB spans**: `ttfb.simulation.*` showing different delay patterns
+- **Performance scores**: Overall page speed grades (A/B/C/D) based on TTFB results
+- **Alert triggers**: Warning messages when TTFB exceeds 1000ms threshold
+- **Scenario context**: Detailed information about what caused slow TTFB
+
+**Screenshot Opportunities**:
+1. **TTFB scenario comparison**: Page Speed Monitor showing different TTFB results across various bottleneck scenarios
+2. **Performance trace breakdown**: Performance trace showing a slow product page with spans broken down by database queries, image loading, and third-party API calls
+
+#### Scenario 3: Largest Contentful Paint (LCP) Optimization
+**Purpose**: Demonstrate image loading optimization and LCP measurement
+
+**Steps**:
+1. Navigate to homepage and observe image loading performance indicators
+2. In development mode, note the load time badges on featured product images
+3. Test LCP performance with different image counts:
+   - Use Page Speed Monitor → click "Test" with different image scenarios
+   - Navigate to `/api/page-speed-test?type=lcp&images=4` (4 images)
+   - Navigate to `/api/page-speed-test?type=lcp&images=12` (12 images) 
+   - Navigate to `/api/page-speed-test?type=lcp&images=20` (20 images)
+4. Compare LCP results and image processing times
+5. Test with slow network conditions:
+   - Open Chrome DevTools → Network tab
+   - Set throttling to "Slow 3G" 
+   - Reload homepage and observe LCP impact
+
+**Expected Sentry Results**:
+- **LCP measurements**: Real Web Vitals LCP timing
+- **Image processing spans**: `image.processing` showing optimization time
+- **Performance context**: Image count and optimization savings data
+- **Slow image alerts**: Breadcrumbs for images taking >1000ms to load
+
+**Screenshot Opportunities**:
+1. **LCP optimization dashboard**: Sentry performance overview showing page-by-page breakdown of Core Web Vitals scores with holiday product pages highlighted for optimization priority
+2. **Image loading performance**: Homepage showing image load time indicators and performance metrics
+
+#### Scenario 4: Cumulative Layout Shift (CLS) and First Input Delay (FID) Testing
+**Purpose**: Demonstrate layout stability and interactivity monitoring
+
+**Steps**:
+1. Navigate to products page and perform rapid interactions:
+   - Quick successive clicks on category filters
+   - Rapid text input in search box
+   - Fast scrolling through product grid
+   - Quick navigation between sort options
+2. Use the Page Speed Monitor to test bundle processing:
+   - Click "Test" with different scenarios
+   - Monitor for "layout_shift_detected" vs "stable" results
+   - Check for "delayed_interactivity" vs "responsive" results
+3. Test layout stability:
+   - Navigate to homepage
+   - Watch for any content shifting as images load
+   - Observe if buttons/links move during page load
+
+**Expected Sentry Results**:
+- **CLS measurements**: Layout shift metrics from real user interactions
+- **FID measurements**: Input delay timing for user interactions  
+- **Bundle processing spans**: `bundle.processing` with CLS and FID impact assessment
+- **Interaction tracking**: Breadcrumbs for user interactions with timing data
+
+**Screenshot Opportunities**:
+1. **CLS/FID monitoring**: Web Vitals dashboard showing layout stability and interaction responsiveness metrics
+2. **Bundle processing results**: Page Speed Monitor showing bundle size, processing time, and impact on CLS/FID
+
+#### Scenario 5: Performance Comparison Testing
+**Purpose**: Demonstrate performance optimization effectiveness with before/after comparisons
+
+**Steps**:
+1. Run baseline performance tests:
+   - Homepage: Record Web Vitals and load times
+   - Products page: Record filtering and image loading performance
+   - Use Lighthouse audit for comprehensive baseline
+2. Simulate performance optimizations:
+   - Test different page speed scenarios through the monitor
+   - Compare results between "normal" and "optimized" configurations
+3. Document performance improvements:
+   - Note performance score improvements (A/B/C/D grades)
+   - Compare Core Web Vitals before/after
+   - Measure real user impact through Sentry metrics
+
+**Expected Sentry Results**:
+- **Performance trends**: Historical Web Vitals data showing improvement over time
+- **Score comparisons**: Page speed grades improving with optimizations
+- **Metric correlations**: Relationship between TTFB improvements and overall page performance
+- **User experience impact**: Real user monitoring data showing faster load times
+
+**Screenshot Opportunities**:
+1. **Performance improvement dashboard**: Before/after comparison showing Web Vitals improvements
+2. **Optimization impact summary**: Performance score changes and metric improvements
+
+#### Scenario 6: Real-World Performance Validation
+**Purpose**: Validate monitoring accuracy against standard tools
+
+**Steps**:
+1. **Chrome DevTools comparison**:
+   - Open Performance tab in Chrome DevTools
+   - Record page load performance
+   - Compare DevTools metrics with Sentry/Page Speed Monitor results
+2. **Lighthouse audit validation**:
+   - Run Lighthouse audit on homepage and products page
+   - Compare Lighthouse Web Vitals with real-time monitoring
+   - Verify performance scores align between tools
+3. **Web Vitals extension verification**:
+   - Use Web Vitals Chrome extension
+   - Compare extension readings with Page Speed Monitor
+   - Validate measurement consistency across tools
+
+**Expected Results**:
+- **Metric consistency**: Sentry measurements should align with Chrome DevTools and Lighthouse
+- **Real-time accuracy**: Page Speed Monitor should reflect actual user experience
+- **Performance correlation**: Different tools should show similar trends and issues
+
+**Screenshot Opportunities**:
+1. **Tool comparison**: Side-by-side comparison of Sentry, Lighthouse, and Chrome DevTools showing consistent Web Vitals measurements
+2. **Real-time validation**: Page Speed Monitor readings validated against standard performance measurement tools
+
+### Performance Metrics to Monitor
+
+1. **Core Web Vitals**:
+   - **LCP (Largest Contentful Paint)**: <2.5s good, <4s needs improvement
+   - **FID (First Input Delay)**: <100ms good, <300ms needs improvement  
+   - **CLS (Cumulative Layout Shift)**: <0.1 good, <0.25 needs improvement
+   - **TTFB (Time to First Byte)**: <600ms good, <1.6s needs improvement
+
+2. **Custom Performance Metrics**:
+   - Homepage load time: Target <2000ms
+   - Image processing time: Track optimization savings
+   - Bundle processing duration: Monitor CSS/JS optimization
+   - Performance scores: A/B/C/D grading system
+
+3. **Real User Monitoring**:
+   - Actual user Web Vitals measurements
+   - Performance across different devices/connections
+   - Geographic performance variations
+
+### Alert Configuration for Page Speed
+
+**Set up these Web Vitals alerts in Sentry**:
+1. **Poor LCP**: LCP >4000ms on any page
+2. **Poor FID**: FID >300ms for user interactions
+3. **Poor CLS**: CLS >0.25 indicating layout instability
+4. **Slow TTFB**: TTFB >1600ms indicating server performance issues
+5. **Performance degradation**: Overall page speed score drops below grade C
+
+**Test alerts by**:
+- Running slow performance scenarios through Page Speed Monitor
+- Simulating poor network conditions
+- Monitoring alert notifications and recovery
+
+### Key Screenshots for Article
+
+1. **Web Vitals Dashboard**
+   - Caption: "Sentry Web Vitals dashboard showing LCP, CLS, and FID metrics during holiday traffic with performance degradation highlighted"
+   - Shows: Real-time Web Vitals monitoring with good/poor ratings and trend analysis
+
+2. **Performance Trace Analysis**
+   - Caption: "Performance trace showing a slow product page with spans broken down by database queries, image loading, and third-party API calls"  
+   - Shows: Detailed performance breakdown with TTFB, LCP, and processing time spans
+
+3. **Page Speed Optimization Results**
+   - Caption: "Sentry performance overview showing page-by-page breakdown of Core Web Vitals scores with holiday product pages highlighted for optimization priority"
+   - Shows: Performance improvement dashboard with before/after optimization metrics
+
+### Notes for Screenshot Capture
+
+- **Real-time monitoring**: Capture Page Speed Monitor component showing live Web Vitals updates
+- **Performance degradation**: Show how different scenarios (DB bottleneck, CDN miss, etc.) affect Web Vitals
+- **Optimization impact**: Document performance score improvements from optimization efforts
+- **Tool validation**: Show consistency between Sentry monitoring and standard performance measurement tools
+- **User experience focus**: Emphasize how Web Vitals improvements translate to better user experience during holiday shopping
+
+This testing approach demonstrates the comprehensive page speed monitoring described in the article, showing how Web Vitals tracking helps identify and fix performance bottlenecks that directly impact holiday ecommerce conversion rates.
 
 ## Section 4: Smart Alerting
 [Testing walkthrough will be written by Claude CLI session]
