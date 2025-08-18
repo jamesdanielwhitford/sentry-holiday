@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateCouponCode, calculateDiscount } from '@/lib/data'
+import * as Sentry from '@sentry/nextjs'
 
 interface CheckoutRequest {
   cart: Array<{
@@ -40,8 +41,22 @@ interface CheckoutRequest {
 const orders: Record<string, any> = {}
 
 export async function POST(request: NextRequest) {
-  try {
-    const body: CheckoutRequest = await request.json()
+  // Start checkout transaction for monitoring
+  return await Sentry.withScope(async (scope) => {
+    scope.setTag('operation', 'checkout')
+    scope.setContext('checkout', {
+      timestamp: new Date().toISOString()
+    })
+    
+    try {
+      const body: CheckoutRequest = await request.json()
+      
+      // Add checkout context to scope
+      scope.setContext('checkout', {
+        cart_size: body.cart?.length || 0,
+        has_coupon: !!body.couponCode,
+        session_id: body.sessionId || 'unknown'
+      })
     
     // Validate required fields
     if (!body.cart || body.cart.length === 0) {
@@ -98,102 +113,169 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Calculate order totals
-    const subtotal = body.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
-    const tax = subtotal * 0.08 // 8% tax
-    const shipping = subtotal > 50 ? 0 : 9.99
+      // Calculate order totals with monitoring
+      const subtotal = body.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+      scope.setContext('order_calculation', {
+        subtotal,
+        item_count: body.cart.length
+      })
+      
+      const tax = subtotal * 0.08 // 8% tax
+      const shipping = subtotal > 50 ? 0 : 9.99
 
-    let discount = 0
-    let appliedCoupon = null
+      let discount = 0
+      let appliedCoupon = null
 
-    // Validate and apply coupon if provided
-    if (body.couponCode) {
-      const coupon = validateCouponCode(body.couponCode, subtotal)
-      if (coupon) {
-        discount = calculateDiscount(coupon, subtotal)
-        appliedCoupon = coupon
-      } else {
+      // Validate and apply coupon if provided with monitoring
+      if (body.couponCode) {
+        scope.setContext('coupon_validation', {
+          code: body.couponCode,
+          order_total: subtotal
+        })
+        
+        const coupon = validateCouponCode(body.couponCode, subtotal)
+        if (coupon) {
+          discount = calculateDiscount(coupon, subtotal)
+          appliedCoupon = coupon
+          scope.setContext('coupon_result', {
+            valid: true,
+            discount_amount: discount
+          })
+        } else {
+          scope.setContext('coupon_result', {
+            valid: false
+          })
+          Sentry.addBreadcrumb({
+            message: 'Invalid coupon code attempted',
+            category: 'checkout',
+            data: { code: body.couponCode },
+            level: 'warning'
+          })
+          
+          return NextResponse.json(
+            { error: 'Invalid or expired coupon code' },
+            { status: 400 }
+          )
+        }
+      }
+
+      const total = subtotal + tax + shipping - discount
+      
+      // Add order context to scope
+      scope.setContext('order_totals', {
+        total,
+        subtotal,
+        discount,
+        tax,
+        shipping
+      })
+
+      // Simulate payment processing delay with monitoring
+      scope.setContext('payment_processing', {
+        amount: total,
+        card_last_four: body.paymentInfo.cardNumber.slice(-4)
+      })
+      
+      await new Promise(resolve => setTimeout(resolve, 1500))
+
+      // Simulate payment processing (in a real app, integrate with Stripe, PayPal, etc.)
+      const paymentSuccessful = Math.random() > 0.05 // 95% success rate
+
+      if (!paymentSuccessful) {
+        Sentry.addBreadcrumb({
+          message: 'Payment processing failed',
+          category: 'checkout',
+          data: { total, card_last_four: body.paymentInfo.cardNumber.slice(-4) },
+          level: 'error'
+        })
+        
         return NextResponse.json(
-          { error: 'Invalid or expired coupon code' },
-          { status: 400 }
+          { 
+            error: 'Payment processing failed. Please check your payment details and try again.',
+            code: 'PAYMENT_FAILED'
+          },
+          { status: 402 }
         )
       }
-    }
 
-    const total = subtotal + tax + shipping - discount
+      // Generate order ID with monitoring
+      const orderId = `HRD-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`
+      scope.setContext('order_creation', {
+        id: orderId,
+        status: 'confirmed'
+      })
 
-    // Simulate payment processing delay
-    await new Promise(resolve => setTimeout(resolve, 1500))
+      // Create order record
+      const order = {
+        id: orderId,
+        status: 'confirmed',
+        items: body.cart,
+        shippingInfo: body.shippingInfo,
+        paymentInfo: {
+          // Only store last 4 digits of card for security
+          cardLast4: body.paymentInfo.cardNumber.slice(-4),
+          nameOnCard: body.paymentInfo.nameOnCard
+        },
+        pricing: {
+          subtotal,
+          tax,
+          shipping,
+          discount,
+          total
+        },
+        appliedCoupon,
+        createdAt: new Date().toISOString(),
+        estimatedDelivery: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() // 5 days from now
+      }
 
-    // Simulate payment processing (in a real app, integrate with Stripe, PayPal, etc.)
-    const paymentSuccessful = Math.random() > 0.05 // 95% success rate
+      // Store order (in production, save to database)
+      orders[orderId] = order
 
-    if (!paymentSuccessful) {
+      // Add successful checkout breadcrumb
+      Sentry.addBreadcrumb({
+        message: 'Checkout completed successfully',
+        category: 'checkout',
+        data: { 
+          orderId, 
+          total, 
+          itemCount: body.cart.length,
+          hasDiscount: discount > 0
+        },
+        level: 'info'
+      })
+
+      // In a real application, you would:
+      // 1. Send confirmation email
+      // 2. Update inventory
+      // 3. Create shipping label
+      // 4. Send notifications to fulfillment team
+
+      return NextResponse.json({
+        success: true,
+        order: {
+          id: orderId,
+          status: order.status,
+          total: order.pricing.total,
+          estimatedDelivery: order.estimatedDelivery
+        },
+        message: 'Order placed successfully'
+      })
+
+    } catch (error) {
+      console.error('Checkout error:', error)
+      scope.setTag('error_section', 'checkout')
+      scope.setTag('operation', 'order_creation')
+      Sentry.captureException(error)
+      
       return NextResponse.json(
         { 
-          error: 'Payment processing failed. Please check your payment details and try again.',
-          code: 'PAYMENT_FAILED'
+          error: 'Internal server error during checkout',
+          code: 'CHECKOUT_ERROR'
         },
-        { status: 402 }
+        { status: 500 }
       )
     }
-
-    // Generate order ID
-    const orderId = `HRD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-
-    // Create order record
-    const order = {
-      id: orderId,
-      status: 'confirmed',
-      items: body.cart,
-      shippingInfo: body.shippingInfo,
-      paymentInfo: {
-        // Only store last 4 digits of card for security
-        cardLast4: body.paymentInfo.cardNumber.slice(-4),
-        nameOnCard: body.paymentInfo.nameOnCard
-      },
-      pricing: {
-        subtotal,
-        tax,
-        shipping,
-        discount,
-        total
-      },
-      appliedCoupon,
-      createdAt: new Date().toISOString(),
-      estimatedDelivery: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() // 5 days from now
-    }
-
-    // Store order (in production, save to database)
-    orders[orderId] = order
-
-    // In a real application, you would:
-    // 1. Send confirmation email
-    // 2. Update inventory
-    // 3. Create shipping label
-    // 4. Send notifications to fulfillment team
-
-    return NextResponse.json({
-      success: true,
-      order: {
-        id: orderId,
-        status: order.status,
-        total: order.pricing.total,
-        estimatedDelivery: order.estimatedDelivery
-      },
-      message: 'Order placed successfully'
-    })
-
-  } catch (error) {
-    console.error('Checkout error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal server error during checkout',
-        code: 'CHECKOUT_ERROR'
-      },
-      { status: 500 }
-    )
-  }
+  })
 }
 
 export async function GET(request: NextRequest) {

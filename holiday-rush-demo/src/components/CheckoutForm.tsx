@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { CartManager } from './ShoppingCart'
 import CouponCode from './CouponCode'
 import { CartItem, CouponCode as CouponType, calculateDiscount } from '@/lib/data'
+import * as Sentry from '@sentry/nextjs'
 
 interface ShippingInfo {
   firstName: string
@@ -149,18 +150,78 @@ export default function CheckoutForm({ onOrderComplete, className = '' }: Checko
 
     setIsLoading(true)
     
+    // Add breadcrumb for checkout initiation
+    Sentry.addBreadcrumb({
+      message: 'Checkout initiated',
+      category: 'checkout',
+      data: {
+        cartItems: cart.length,
+        cartValue: total,
+        hasDiscount: discount > 0
+      },
+      level: 'info'
+    })
+    
     try {
-      // Simulate order processing
-      await new Promise(resolve => setTimeout(resolve, 2000))
+      // Prepare checkout data
+      const checkoutData = {
+        cart,
+        shippingInfo,
+        paymentInfo,
+        couponCode: appliedCoupon?.code,
+        sessionId: `session-${Date.now()}`
+      }
       
-      const orderId = `HRD-${Date.now()}`
+      // Call the actual checkout API
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(checkoutData)
+      })
+      
+      const result = await response.json()
+      
+      if (!response.ok) {
+        throw new Error(result.error || 'Checkout failed')
+      }
+      
+      // Add success breadcrumb
+      Sentry.addBreadcrumb({
+        message: 'Checkout completed successfully',
+        category: 'checkout',
+        data: {
+          orderId: result.order.id,
+          total: result.order.total
+        },
+        level: 'info'
+      })
+      
       CartManager.clearCart()
       
       if (onOrderComplete) {
-        onOrderComplete(orderId)
+        onOrderComplete(result.order.id)
       }
     } catch (error) {
       console.error('Order failed:', error)
+      
+      // Capture checkout error with context
+      Sentry.captureException(error, {
+        tags: {
+          section: 'checkout_frontend',
+          step: 'order_submission'
+        },
+        extra: {
+          cartItems: cart.length,
+          cartValue: total,
+          shippingComplete: !!shippingInfo.firstName,
+          paymentComplete: !!paymentInfo.cardNumber
+        }
+      })
+      
+      // Show user-friendly error (in a real app, you'd have proper error handling)
+      alert('Failed to place order. Please try again.')
     } finally {
       setIsLoading(false)
     }
