@@ -3,9 +3,15 @@
     "allow": [
       "WebSearch",
       "WebSearch",
-      "WebSearch"
+      "WebSearch",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
-    "ask": []
+    "ask": [],
+    "defaultMode": "acceptEdits",
+    "additionalDirectories": [
+      "/Users/jameswhitford/Desktop/sentry-holiday/holiday-rush-demo"
+    ]
   }
 }
