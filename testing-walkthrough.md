@@ -1081,4 +1081,305 @@ This section tests the Session Replay and User Feedback integration that capture
 This testing approach demonstrates how Session Replay and User Feedback work together to capture and understand user experience issues that traditional error monitoring misses, especially during high-traffic holiday shopping periods when UX problems directly impact revenue.
 
 ## Section 6: Error Prevention
-[Testing walkthrough will be written by Claude CLI session]
+
+### Overview
+This section tests the AI-powered error prevention implementation that demonstrates automated code reviews, test generation, risk analysis, and deployment blocking for critical holiday ecommerce code changes before they reach production.
+
+### Prerequisites
+1. **Start the application**: Run `npm run dev` in the holiday-rush-demo directory
+2. **Open Sentry dashboard**: Navigate to your Sentry project to monitor AI analysis events
+3. **Access Error Prevention Demo**: Navigate to http://localhost:3000/error-prevention
+4. **Review existing code**: Examine the checkout, inventory, and payment code to understand what's being analyzed
+
+### Test Scenarios
+
+#### Scenario 1: AI Test Generation for Checkout Edge Cases
+**Purpose**: Demonstrate automated test generation for complex promotional code stacking and payment edge cases
+
+**Steps**:
+1. Navigate to http://localhost:3000/error-prevention
+2. Locate the "Payment Processing" scenario card with test generation analysis type
+3. Review scenario details:
+   - Analysis Type: AI Test Generation (🧪)
+   - Risk Level: High
+   - Potential Impact: Failed transactions during peak shopping
+   - Affected Features: checkout, payment, cart
+4. Click "Run AI Analysis" button
+5. Review the comprehensive analysis results showing generated tests
+6. Check Sentry dashboard for the analysis event
+
+**Expected Sentry Results**:
+- **AI Analysis Event**: `Error Prevention Analysis: checkout_edge_cases` message
+- **Generated Tests**: 15 automated test cases covering:
+  - Promotional code stacking scenarios
+  - International payment method edge cases
+  - Inventory availability during checkout
+  - Timeout handling for payment processing
+- **Analysis Tags**:
+  - `scenario: checkout_edge_cases`
+  - `analysis_type: test_generation`
+  - `risk_level: high`
+  - `would_block: false`
+- **Context Data**: Complete test generation results and code coverage analysis
+- **Confidence Score**: 94% confidence in analysis accuracy
+
+**Screenshot Opportunities**:
+1. **AI Test Generation Results**: Error Prevention Demo showing comprehensive test generation with 15 test cases for promotional code stacking, inventory validation, and payment failures
+2. **Test Coverage Analysis**: Detailed breakdown of generated test scenarios covering edge cases that manual testing typically misses
+
+#### Scenario 2: Critical Code Review - Inventory Race Conditions
+**Purpose**: Demonstrate AI code review catching critical race conditions that could cause overselling
+
+**Steps**:
+1. On the Error Prevention demo page, locate "Inventory Management" scenario
+2. Review critical impact details:
+   - Analysis Type: AI Code Review (🔍)
+   - Risk Level: Critical
+   - Potential Impact: Overselling items during high traffic
+   - Code Change Type: Inventory Management
+3. Click "Run AI Analysis" button
+4. Observe the critical issues detected and deployment blocking decision
+5. Review detailed recommendations for fixing race conditions
+
+**Expected Sentry Results**:
+- **Critical Issues Found**: 3 critical issues detected by AI review
+- **Deployment Blocking**: `wouldBlockDeployment: true` due to critical race condition
+- **Code Review Score**: 65/100 indicating significant problems
+- **Critical Recommendations**:
+  - "CRITICAL: Potential race condition in inventory.updateQuantity()"
+  - "Add database transaction isolation for inventory updates"
+  - "Implement optimistic locking for concurrent inventory operations"
+  - "Consider using Redis for inventory reservation during checkout"
+- **Team Assignment**: Backend/Infrastructure team for database-level fixes
+- **High-Impact Flagging**: Marked as blocking deployment to prevent overselling issues
+
+**Screenshot Opportunities**:
+1. **Critical Code Review Results**: AI analysis showing deployment blocked due to race condition detection in inventory management code
+2. **Risk Assessment Dashboard**: Code analysis showing risk assessment for holiday-critical code paths with AI-identified potential failure points in inventory and payment processing
+
+#### Scenario 3: Shipping Calculator Risk Analysis
+**Purpose**: Show AI risk analysis for international shipping edge cases and bulk order scenarios
+
+**Steps**:
+1. Find the "Shipping Logic" scenario card (⚠️ Risk Analysis)
+2. Review medium risk assessment:
+   - Risk Level: Medium
+   - Potential Impact: Incorrect shipping costs for international orders
+   - Affected Features: shipping, checkout, international_orders
+3. Run the analysis and review risk assessment results
+4. Compare with higher-risk scenarios to understand risk grading
+
+**Expected Sentry Results**:
+- **Risk Analysis**: Medium-level issues identified without deployment blocking
+- **Issues Found**: 2 issues related to international shipping validation
+- **Analysis Recommendations**:
+  - "Missing validation for postal codes in remote regions"
+  - "Bulk order weight calculation may overflow for large quantities"
+  - "Add fallback handling for shipping API timeouts"
+  - "Consider caching shipping rates for common destinations"
+- **Code Review Score**: 78/100 indicating acceptable quality with improvements needed
+- **Deployment Decision**: Approved but with recommended fixes before peak season
+
+**Screenshot Opportunities**:
+1. **Risk Analysis Dashboard**: Shipping calculator analysis showing medium-risk issues with recommendations for international order handling
+2. **Risk Level Comparison**: Side-by-side comparison of different risk levels and their impact on deployment decisions
+
+#### Scenario 4: Payment Gateway Timeout Handling Review
+**Purpose**: Demonstrate AI detection of missing timeout and retry logic in critical payment flows
+
+**Steps**:
+1. Select "Payment Integration" scenario with AI Code Review analysis
+2. Review high-risk payment integration changes:
+   - Risk Level: High
+   - Code Change Type: Payment Integration
+   - Features: payment, checkout, external_apis
+3. Execute analysis and observe timeout handling issues detected
+4. Review deployment blocking decision for payment-critical code
+
+**Expected Sentry Results**:
+- **Critical Payment Issues**: 4 critical issues found in payment timeout handling
+- **Deployment Blocking**: `wouldBlockDeployment: true` for payment-critical failures
+- **Code Review Score**: 72/100 with specific payment integration concerns
+- **Critical Issues Detected**:
+  - "CRITICAL: No retry logic for payment gateway timeouts"
+  - "Missing timeout configuration for different payment methods"
+  - "Add circuit breaker pattern for payment service calls"
+  - "Implement graceful degradation when payment service is slow"
+- **Payment Team Routing**: Automatically assigned to payments team for urgent fixes
+
+**Screenshot Opportunities**:
+1. **Payment Integration Analysis**: Code review showing critical timeout handling issues that would cause payment failures during peak traffic
+2. **Deployment Blocking Dashboard**: AI analysis results showing payment changes blocked from deployment due to critical integration issues
+
+#### Scenario 5: Promotional Logic Test Generation
+**Purpose**: Test automated generation of complex promotional discount test cases
+
+**Steps**:
+1. Choose "Promotional Logic" scenario for test generation
+2. Review promotional code complexity challenges:
+   - Analysis Type: Test Generation
+   - Risk Level: High  
+   - Impact: Incorrect discount calculations costing revenue
+3. Run analysis to see comprehensive promotional testing scenarios generated
+4. Review generated test coverage for discount edge cases
+
+**Expected Sentry Results**:
+- **Extensive Test Generation**: 22 test cases generated for promotional scenarios
+- **Edge Case Coverage**: Tests for percentage + fixed amount promotion combinations
+- **Revenue Protection**: Focus on preventing incorrect discount calculations
+- **Minor Issue Detected**: "Missing validation for negative total amounts"
+- **Test Categories**: Discount stacking, expired codes, customer tier restrictions, minimum order requirements
+
+**Screenshot Opportunities**:
+1. **Promotional Test Generation**: Comprehensive test case generation showing 22 test scenarios for discount combinations and promotional code edge cases
+2. **Revenue Impact Prevention**: Analysis focusing on protecting revenue through thorough promotional logic testing
+
+#### Scenario 6: Database Query Performance Analysis
+**Purpose**: Demonstrate AI analysis of query optimization and performance impact assessment
+
+**Steps**:
+1. Select "Database Queries" scenario with Risk Analysis
+2. Review performance optimization focus:
+   - Risk Level: Medium
+   - Impact: Slow product searches during traffic spikes
+   - Change Type: Database Queries
+3. Run analysis to see performance optimization recommendations
+4. Compare results with critical scenarios to see risk grading differences
+
+**Expected Sentry Results**:
+- **Performance Analysis**: Focus on query optimization for high-traffic scenarios
+- **Issues Found**: 2 performance-related issues identified
+- **Generated Tests**: 5 performance test cases for database operations
+- **Optimization Recommendations**:
+  - "Product search query missing index on category + price fields"
+  - "Consider pagination for large result sets"
+  - "Add query performance monitoring for slow queries"
+  - "Cache frequently accessed product data"
+- **No Deployment Blocking**: Performance issues marked as improvements, not blockers
+
+**Screenshot Opportunities**:
+1. **Database Performance Analysis**: AI analysis showing query optimization recommendations for handling holiday traffic spikes
+2. **Performance vs Critical Issues**: Comparison showing how performance issues are treated differently from critical functional bugs
+
+### Comprehensive Error Prevention Testing
+
+#### Test All Prevention Scenarios in Sequence
+**Purpose**: Demonstrate the complete range of AI-powered error prevention capabilities
+
+**Steps**:
+1. Run all 6 scenarios in order of increasing criticality:
+   - Database Query Optimization (Medium risk, approved)
+   - Shipping Calculator Errors (Medium risk, approved with recommendations)
+   - Promotion Stacking Bugs (High risk, approved with extensive testing)
+   - Checkout Edge Cases (High risk, approved with comprehensive tests)
+   - Payment Timeout Handling (High risk, blocked due to critical issues)
+   - Inventory Race Conditions (Critical risk, blocked due to race conditions)
+
+2. Compare deployment decisions and recommendations across scenarios
+3. Review how different risk levels affect analysis depth and blocking decisions
+4. Observe team routing and alert prioritization based on analysis results
+
+**Expected Results Comparison**:
+- **Approved Deployments**: 4 out of 6 scenarios approved with varying levels of recommendations
+- **Blocked Deployments**: 2 scenarios blocked due to critical issues (inventory race conditions, payment timeouts)
+- **Risk Grading Accuracy**: Higher risk scenarios receive more scrutiny and stricter deployment criteria
+- **Team Routing**: Different teams assigned based on code area (payments, backend, frontend)
+- **Test Generation Volume**: More complex scenarios generate more comprehensive test suites
+
+### API Testing for Error Prevention
+
+#### Test Error Prevention API Endpoints
+**Purpose**: Verify backend error prevention scenario simulation
+
+**Steps**:
+1. Get available scenarios:
+   ```bash
+   curl http://localhost:3000/api/error-prevention-test
+   ```
+
+2. Test each prevention scenario:
+   ```bash
+   curl -X POST http://localhost:3000/api/error-prevention-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "inventory_race_conditions"}'
+
+   curl -X POST http://localhost:3000/api/error-prevention-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "checkout_edge_cases"}'
+
+   curl -X POST http://localhost:3000/api/error-prevention-test \
+     -H "Content-Type: application/json" \
+     -d '{"scenario": "payment_timeout_handling"}'
+   ```
+
+3. Verify response structure includes:
+   - Analysis type and results
+   - Issues found and recommendations
+   - Tests generated count
+   - Deployment blocking decisions
+   - Confidence scores and team routing
+
+### Error Prevention Metrics to Monitor
+
+1. **Analysis Accuracy Metrics**:
+   - Confidence scores across different analysis types
+   - False positive/negative rates for critical issue detection
+   - Time to complete AI analysis for different code change types
+   - Test generation coverage and quality
+
+2. **Deployment Decision Metrics**:
+   - Percentage of changes blocked vs approved
+   - Critical issue detection rate
+   - Deployment blocking accuracy (blocked changes that would have caused production issues)
+   - Time savings from automated prevention vs manual code review
+
+3. **Code Quality Improvement**:
+   - Code review scores over time
+   - Reduction in production errors for AI-reviewed code
+   - Test coverage improvements from generated tests
+   - Developer adoption rate of AI recommendations
+
+### Integration Testing with Development Workflow
+
+#### Simulated CI/CD Pipeline Testing
+**Purpose**: Show how error prevention integrates with development workflows
+
+**Test Workflow**:
+1. **Code Change Simulation**: Each scenario represents a typical code change during holiday preparation
+2. **Automated Analysis**: AI analysis runs automatically on code changes
+3. **Quality Gates**: Deployment blocking for critical issues, warnings for improvements needed
+4. **Team Routing**: Appropriate teams notified based on code area and issue severity
+5. **Documentation**: Analysis results provide detailed remediation guidance
+
+### Key Screenshots for Article
+
+1. **AI Code Review Results**
+   - Caption: "Sentry AI PR review showing analysis of checkout code changes with highlighted potential risks for edge cases and integration points"
+   - Shows: Comprehensive code review with specific recommendations and risk assessment
+
+2. **Test Generation Dashboard**
+   - Caption: "AI-generated test cases for checkout functionality showing edge case coverage for promotional code stacking, inventory validation, and payment failures"
+   - Shows: Detailed test generation results with 15+ test cases covering complex scenarios
+
+3. **Deployment Blocking Decision**
+   - Caption: "Code analysis showing risk assessment for holiday-critical code paths with AI-identified potential failure points in inventory and payment processing"
+   - Shows: Critical issues detected resulting in deployment blocking with clear remediation steps
+
+4. **Error Prevention Workflow**
+   - Caption: "Error Prevention Demo showing different code analysis scenarios with varying risk levels and deployment decisions"
+   - Shows: Complete workflow from code change analysis to deployment decision
+
+5. **Risk Assessment Comparison**
+   - Caption: "Side-by-side comparison of different error prevention analyses showing risk levels from medium (approved) to critical (deployment blocked)"
+   - Shows: How AI adapts analysis rigor based on code change risk and impact
+
+### Notes for Screenshot Capture
+
+- **Realistic scenarios**: Each test represents actual code changes teams make during holiday preparation
+- **Decision clarity**: Show clear deployment blocking decisions with detailed reasoning
+- **Team workflow**: Demonstrate how error prevention integrates into normal development processes
+- **Risk differentiation**: Highlight how different risk levels receive appropriate analysis depth
+- **Actionable recommendations**: Focus on specific, implementable suggestions from AI analysis
+- **Time savings**: Emphasize how automated prevention catches issues that would take significant manual review time
+
+This testing approach demonstrates the comprehensive AI-powered error prevention system described in the article, showing how automated analysis, test generation, and deployment blocking work together to prevent critical issues from reaching production during peak holiday shopping periods when code quality is absolutely essential for business continuity.
