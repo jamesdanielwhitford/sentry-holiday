@@ -79,7 +79,7 @@ export default function RootLayout({
                   © 2024 Holiday Rush Demo. All rights reserved.
                 </p>
                 <p className="text-gray-400 text-xs mt-2 md:mt-0">
-                  Built with Next.js & monitored by Sentry
+                  Built with Next.js
                 </p>
               </div>
             </div>
