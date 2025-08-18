@@ -1,0 +1,144 @@
+# Holiday Ecommerce Article Project Context
+
+## Project Overview
+**Goal**: Create a comprehensive article "Holiday Ecommerce Checklist: A Developer's Survival Guide" (2500+ words) for Sentry using a toy ecommerce app to demonstrate monitoring capabilities.
+
+**Writer**: James  
+**Client**: Sentry  
+**Deadline**: Monday, 18 August  
+**Brief Location**: `article-stuff/brief.md`  
+**Article Skeleton**: `skeleton.md`
+
+## Current Status
+- ✅ Toy ecommerce app created with Sentry configured
+- ⏳ Ready for section-by-section implementation
+
+## Work Structure
+Each Claude CLI session tackles ONE section (the first "Not Started" section) with these deliverables:
+
+### STEP 1: Research & Article Writing (WRITE FIRST)
+- **MUST READ**: Brief (`article-stuff/brief.md`), skeleton (`skeleton.md`), and ALL writing rules in `article-stuff/writing-rules/`
+- Research using provided links + additional Sentry documentation
+- **UPDATE FILE**: Write your section content in `article.md` (max 400 words)
+- Follow the specific angle described in skeleton.md for your section
+- Focus on developer education, not code implementation
+- Include placeholder screenshot references with captions describing what will be shown in Sentry UI
+- Use target keywords: "ecommerce holiday readiness", "holiday ecommerce"
+- Follow ALL writing rules from `article-stuff/writing-rules/` folder
+
+### STEP 2: Code Implementation (THEN CODE)  
+- Implement code changes in the toy ecommerce app to support the article content
+- Ensure code will generate the Sentry UI results referenced in the article
+- Code must be testable to produce actual screenshots for the placeholders you wrote
+
+### STEP 3: Testing Walkthrough Document (SEPARATE DOCUMENT)
+- **UPDATE FILE**: Write detailed testing instructions in `testing-walkthrough.md` 
+- Create step-by-step instructions for testing the code changes
+- Explain how to reproduce scenarios that show up in Sentry UI  
+- Specify exactly where/how to capture screenshots and what they should show
+- Explain why each screenshot is valuable for readers
+- Include any setup steps, test data needed, or specific user actions required
+
+## Section Status Tracker
+
+### 1. Critical Flow Monitoring
+- **Status**: 🔲 Not Started
+- **Skeleton Angle**: Set up real-time monitoring for critical flows—especially checkout and payment. Track errors and performance across every transaction. Get alerts before users complain.
+- **Research Links**: 
+  - https://blog.sentry.io/monitoring-and-debugging-a-checkout-flow-in-flask-and-react/
+- **Article Section**: Not written
+- **Code Implementation**: Not implemented
+- **Testing Walkthrough**: Not created
+
+### 2. Performance Under Pressure
+- **Status**: 🔲 Not Started  
+- **Skeleton Angle**: Observe how your app behaves under pressure. Use Performance Monitoring to catch bottlenecks.
+- **Research Links**:
+  - https://sentry.io/solutions/sentry-for-ecommerce/
+- **Article Section**: Not written
+- **Code Implementation**: Not implemented
+- **Testing Walkthrough**: Not created
+
+### 3. Page Speed Optimization
+- **Status**: 🔲 Not Started
+- **Skeleton Angle**: Slow pages cost sales. Optimize key web and mobile vitals. Monitor metrics like LCP and TTFB, and trace performance issues down to the slow span or API call.
+- **Research Links**:
+  - https://blog.sentry.io/how-i-fixed-my-brutal-ttfb/
+- **Article Section**: Not written
+- **Code Implementation**: Not implemented
+- **Testing Walkthrough**: Not created
+
+### 4. Smart Alerting
+- **Status**: 🔲 Not Started
+- **Skeleton Angle**: Reduce noise and alert on what matters. Customize alert rules, group similar issues, and route critical alerts where your team actually sees them.
+- **Research Links**:
+  - https://docs.sentry.io/product/alerts/
+- **Article Section**: Not written
+- **Code Implementation**: Not implemented
+- **Testing Walkthrough**: Not created
+
+### 5. User Experience Issues
+- **Status**: 🔲 Not Started
+- **Skeleton Angle**: Abandoned carts? Glitchy UI? Reproduce user sessions without asking for a screen recording. Session Replay gives you the "before it broke" view—clicks, hovers, rage clicks, all in context. Use User Feedback to get feedback about what to improve directly from users.
+- **Research Links**:
+  - https://sentry.io/product/session-replay/
+- **Article Section**: Not written
+- **Code Implementation**: Not implemented
+- **Testing Walkthrough**: Not created
+
+### 6. Error Prevention
+- **Status**: 🔲 Not Started
+- **Skeleton Angle**: Ship fewer errors to production in the first place. Get automatic error warnings and get AI-generated PR reviews and unit tests to de-risk your release.
+- **Research Links**:
+  - https://blog.sentry.io/ai-test-generation-and-pr-review-in-sentry-now-in-open-beta/
+- **Article Section**: Not written
+- **Code Implementation**: Not implemented
+- **Testing Walkthrough**: Not created
+
+## Writing Guidelines & Requirements
+
+### Article Section Requirements (per section, max 400 words)
+- Research Sentry docs/articles using skeleton.md links + additional research
+- Write with the specific angle described in skeleton.md for that section
+- Focus on developer education, not code implementation details
+- Include placeholder references to screenshots with captions describing what will be shown in Sentry UI
+- Follow brief's writing rules and target keywords
+- Use variations of: "ecommerce holiday readiness", "holiday ecommerce"
+
+### Code Implementation Requirements
+- Make changes to the toy ecommerce app that demonstrate the concepts in the article
+- Ensure code changes will produce the Sentry UI results referenced in the writing
+- Code should be testable to generate actual screenshots for the article
+
+### Testing Walkthrough Requirements
+- Step-by-step instructions to test the code changes
+- How to reproduce scenarios that will show up in Sentry UI
+- Specific guidance on where/how to capture needed screenshots
+- Explanation of what each screenshot should show and why it's valuable
+
+## Current App Architecture
+**Status**: Initial ecommerce app with Sentry configured
+**Next Session Should**: Explore and document current app structure
+
+## Key Files to Update
+- **Article Content**: `article.md` (update your section only)
+- **Testing Instructions**: `testing-walkthrough.md` (add your section's walkthrough)
+- **Project Status**: Update this file (`PROJECT_CONTEXT.md`) as you work
+
+## Research Resources  
+- **MUST READ Writing Rules**: `article-stuff/writing-rules/` (all files)
+- Brief: `article-stuff/brief.md`
+- Skeleton: `skeleton.md`
+- Article intro/outro: `article-stuff/article-intro.md` and `article-stuff/article-outro.md`
+- Target competitor: https://www.shopify.com/ca/enterprise/blog/holiday-ecommerce-growth
+- Sentry internal links to include (from brief)
+
+## Session Handoff Notes
+- Current working branch: `sentry-refresh`
+- Main branch: `main`
+- Git status: Clean
+
+## Next Actions
+1. First session should tackle "Critical Flow Monitoring" section
+2. Explore current app structure and document in this file
+3. Begin section 1 implementation following the three-deliverable structure
